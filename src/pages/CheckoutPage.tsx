@@ -4,7 +4,9 @@ import QRCode from 'qrcode';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
   IndianRupee,
   Loader2,
@@ -54,13 +56,17 @@ interface FamGatewayOrder {
   orderId: string;
   gatewayOrderId: string;
   amountInr: number;
+  baseAmountInr?: number;
   amountPaise: number;
   currency: string;
   planCode: string;
   planName: string;
   extraStorageGb: number;
   checkoutUrl: string;
+  qrImageUrl?: string;
   upiIntentUrl: string;
+  merchantVpa?: string;
+  directVpaMode?: boolean;
   sandbox: boolean;
 }
 
@@ -82,6 +88,8 @@ export default function CheckoutPage() {
   const [plans, setPlans] = useState<PlanCatalogItem[]>(FALLBACK_PLANS);
   const [order, setOrder] = useState<FamGatewayOrder | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [qrImageFailed, setQrImageFailed] = useState(false);
+  const [copiedVpa, setCopiedVpa] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [orderError, setOrderError] = useState('');
@@ -117,6 +125,8 @@ export default function CheckoutPage() {
     setCreatingOrder(true);
     setOrderError('');
     setPaidInfo(null);
+    setQrImageFailed(false);
+    setCopiedVpa(false);
     try {
       const res = (await api.post('/billing/famgateway/create-order', {
         planCode: targetPlanCode || undefined,
@@ -125,8 +135,9 @@ export default function CheckoutPage() {
       setOrder(res);
       if (res.upiIntentUrl) {
         const dataUrl = await QRCode.toDataURL(res.upiIntentUrl, {
-          width: 240,
-          margin: 2,
+          width: 256,
+          margin: 3,
+          errorCorrectionLevel: 'M',
           color: { dark: '#0F172A', light: '#FFFFFF' },
         });
         setQrDataUrl(dataUrl);
@@ -140,6 +151,39 @@ export default function CheckoutPage() {
     } finally {
       setCreatingOrder(false);
     }
+  };
+
+  const copyMerchantVpa = async (vpa: string) => {
+    if (!vpa) return;
+    try {
+      await navigator.clipboard.writeText(vpa);
+      setCopiedVpa(true);
+      notify(`Copied UPI ID: ${vpa}`);
+      window.setTimeout(() => setCopiedVpa(false), 2000);
+      return;
+    } catch {
+      // Fallback for restricted iframe environments
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = vpa;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) {
+        setCopiedVpa(true);
+        notify(`Copied UPI ID: ${vpa}`);
+        window.setTimeout(() => setCopiedVpa(false), 2000);
+        return;
+      }
+    } catch {
+      // fall through
+    }
+    notify(`UPI ID: ${vpa}`);
   };
 
   useEffect(() => {
@@ -372,10 +416,19 @@ export default function CheckoutPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                   <div>
                     <div className="text-sm font-bold text-slate-900 dark:text-white">
-                      Scan &amp; Pay via FamGateway UPI
+                      {order.sandbox
+                        ? 'FamGateway Checkout Preview (Sandbox)'
+                        : order.directVpaMode
+                          ? 'Scan & Pay via Merchant UPI QR'
+                          : 'Scan & Pay via FamGateway UPI'}
                     </div>
                     <div className="font-mono-tabular text-[11px] text-slate-500 mt-0.5">
-                      Order ID: {order.orderId} · {order.sandbox ? 'Sandbox Preview Mode' : 'Live UPI Gateway'}
+                      Order ID: {order.orderId} ·{' '}
+                      {order.sandbox
+                        ? 'Sandbox Preview Mode'
+                        : order.directVpaMode
+                          ? 'Direct Merchant UPI QR'
+                          : 'Live UPI Gateway'}
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-400">
@@ -386,21 +439,50 @@ export default function CheckoutPage() {
                 <div className="grid sm:grid-cols-12 gap-5 items-center">
                   {/* QR Code Box */}
                   <div className="sm:col-span-5 flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
-                    {qrDataUrl ? (
+                    {order.qrImageUrl && !qrImageFailed ? (
+                      <img
+                        src={order.qrImageUrl}
+                        alt="FamGateway UPI QR Code"
+                        onError={() => setQrImageFailed(true)}
+                        className="w-44 h-44 rounded-lg bg-white p-1.5 border border-slate-200 object-contain"
+                      />
+                    ) : qrDataUrl ? (
                       <img
                         src={qrDataUrl}
-                        alt="FamGateway UPI QR Code"
+                        alt="UPI Payment QR Code"
                         onError={() => setQrDataUrl('')}
-                        className="w-44 h-44 rounded-lg bg-white p-1.5 border border-slate-200"
+                        className="w-44 h-44 rounded-lg bg-white p-1.5 border border-slate-200 object-contain"
                       />
                     ) : (
-                      <div className="w-44 h-44 flex items-center justify-center text-slate-400">
-                        <QrCode className="w-12 h-12" />
+                      <div className="w-44 h-44 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 flex flex-col items-center justify-center text-center p-3 gap-2">
+                        <QrCode className="w-8 h-8 text-amber-500" />
+                        <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                          Sandbox Preview Active
+                        </div>
+                        <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                          Live UPI QR is disabled until a FamGateway API Key or Merchant UPI VPA is configured in Super Admin → Integrations.
+                        </p>
                       </div>
                     )}
                     <span className="text-[11px] text-slate-500 mt-2 text-center">
-                      GPay · PhonePe · Paytm · BHIM · FamApp
+                      {order.sandbox
+                        ? 'Use Test Payment button to simulate activation'
+                        : 'GPay · PhonePe · Paytm · BHIM · FamApp'}
                     </span>
+                    {order.merchantVpa && (
+                      <button
+                        type="button"
+                        onClick={() => copyMerchantVpa(order.merchantVpa || '')}
+                        className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono-tabular text-slate-700 dark:text-slate-200 hover:border-blue-500 transition-colors"
+                      >
+                        <span>{order.merchantVpa}</span>
+                        {copiedVpa ? (
+                          <Check className="w-3 h-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-3 h-3 text-slate-400" />
+                        )}
+                      </button>
+                    )}
                   </div>
 
                   {/* Checkout Actions */}
@@ -426,9 +508,21 @@ export default function CheckoutPage() {
                       </a>
                     )}
 
+                    {order.sandbox ? (
+                      <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-[11px] text-amber-900 dark:text-amber-200">
+                        Live FamGateway API credentials are not saved yet, so no real UPI QR is generated (preventing GPay scan errors). Click below to test plan activation, or add your FamGateway key / Merchant UPI VPA in Super Admin → Integrations.
+                      </div>
+                    ) : (
+                      <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-[11px] text-slate-600 dark:text-slate-400">
+                        Scan live with camera (note: GPay limits gallery QR uploads above ₹2,000). If a P2P/FamPay handle shows a scanner issue in GPay, use <strong className="text-slate-800 dark:text-slate-200">Pay Directly in UPI App</strong>, try PhonePe/Paytm/FamApp, or copy the UPI ID.
+                      </div>
+                    )}
+
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
                       <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        UPI Reference / UTR (Optional)
+                        {order.directVpaMode
+                          ? 'UPI Reference / 12-Digit UTR *'
+                          : 'UPI Reference / UTR (Optional)'}
                       </label>
                       <input
                         value={utrInput}
@@ -443,7 +537,11 @@ export default function CheckoutPage() {
                         className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap"
                       >
                         {verifying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <IndianRupee className="w-3.5 h-3.5" />}
-                        {order.sandbox ? 'Complete Test UPI Payment (Sandbox)' : "I've Paid — Verify FamGateway Status"}
+                        {order.sandbox
+                          ? 'Complete Test UPI Payment (Sandbox)'
+                          : order.directVpaMode
+                            ? 'Confirm UTR & Activate Plan'
+                            : "I've Paid — Verify FamGateway Status"}
                       </button>
                     </div>
                   </div>

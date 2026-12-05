@@ -11,8 +11,63 @@ import {
 import { parseAllCloudflareD1Keys, parseAllProviderS3Keys } from './cloudPersistence';
 
 export const DEFAULT_FAMGATEWAY_BASE_URL = 'https://famgateway.in';
-export const DEFAULT_FAMGATEWAY_VPA = 'easyfirms@fam';
+export const DEFAULT_FAMGATEWAY_VPA = '';
+const PLACEHOLDER_VPAS = new Set(['easyfirms@fam', 'merchant@fam', 'test@upi', 'example@upi']);
 const RAILWAY_GRAPHQL_ENDPOINT = 'https://backboard.railway.com/graphql/v2';
+
+export function isRealMerchantVpa(raw?: string): boolean {
+  const clean = String(raw || '').trim();
+  if (!clean || !/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,32}$/.test(clean)) return false;
+  return !PLACEHOLDER_VPAS.has(clean.toLowerCase());
+}
+
+export function normalizeUpiIntentForQr(rawUri: string): string {
+  const trimmed = String(rawUri || '').trim();
+  if (!/^upi:\/\/pay\?/i.test(trimmed)) return '';
+  const queryStart = trimmed.indexOf('?');
+  if (queryStart === -1) return trimmed;
+  const rawQuery = trimmed.slice(queryStart + 1);
+  const parts = rawQuery.split('&').filter(Boolean);
+  const fixedParts = parts.map((part) => {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) return part;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1);
+    if (key.toLowerCase() === 'pa') {
+      try {
+        const decodedPa = decodeURIComponent(val).trim();
+        return `pa=${decodedPa}`;
+      } catch {
+        return `pa=${val.replace(/%40/gi, '@').trim()}`;
+      }
+    }
+    return `${key}=${val}`;
+  });
+  return `upi://pay?${fixedParts.join('&')}`;
+}
+
+export function buildP2PUpiIntentUri(params: {
+  vpa: string;
+  payeeName?: string;
+  amountInr: number;
+  note?: string;
+}): string {
+  const cleanVpa = String(params.vpa || '').trim();
+  if (!isRealMerchantVpa(cleanVpa)) return '';
+  const cleanPn = String(params.payeeName || 'EASYFIRMS')
+    .replace(/[^a-zA-Z0-9 .]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40) || 'EASYFIRMS';
+  const cleanTn = String(params.note || 'EASYFIRMS Plan')
+    .replace(/[^a-zA-Z0-9 .]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 45) || 'EASYFIRMS Plan';
+  const amount = Math.max(1, Number(params.amountInr || 0)).toFixed(2);
+  // Keep literal @ in pa= and omit tr= so GPay/PhonePe/Paytm accept both P2P & merchant VPAs cleanly.
+  return `upi://pay?pa=${cleanVpa}&pn=${encodeURIComponent(cleanPn)}&am=${amount}&cu=INR&tn=${encodeURIComponent(cleanTn)}`;
+}
 
 export interface UnifiedFamGatewayConfig {
   configured: boolean;
@@ -73,11 +128,12 @@ export function resolveFamGatewayConfig(): UnifiedFamGatewayConfig {
       const parsed = JSON.parse(decryptSensitive(row.config_enc) || '{}');
       const apiKey = String(parsed.apiKey || '').trim();
       const famId = String(parsed.famId || parsed.endpointOrSender || '').trim();
-      if (apiKey || famId || parsed.merchantVpa || parsed.webhookSecret) {
+      const parsedVpa = String(parsed.merchantVpa || '').trim();
+      if (apiKey || famId || isRealMerchantVpa(parsedVpa) || parsed.webhookSecret) {
         dbCfg = {
           apiKey,
           famId,
-          merchantVpa: String(parsed.merchantVpa || '').trim(),
+          merchantVpa: parsedVpa,
           webhookSecret: String(parsed.webhookSecret || '').trim(),
           baseUrl: String(parsed.baseUrl || '').trim(),
         };
@@ -98,13 +154,14 @@ export function resolveFamGatewayConfig(): UnifiedFamGatewayConfig {
 
   const apiKey = dbCfg.apiKey || envApiKey;
   const famId = dbCfg.famId || envFamId;
-  const merchantVpa = dbCfg.merchantVpa || envVpa || DEFAULT_FAMGATEWAY_VPA;
+  const rawVpa = dbCfg.merchantVpa || envVpa || '';
+  const merchantVpa = isRealMerchantVpa(rawVpa) ? rawVpa : '';
   const webhookSecret = dbCfg.webhookSecret || envWebhook;
   const baseUrl = sanitizeGatewayBaseUrl(dbCfg.baseUrl || envBaseUrl || DEFAULT_FAMGATEWAY_BASE_URL);
 
-  const hasDbCreds = Boolean(dbCfg.apiKey && dbCfg.famId);
-  const hasEnvCreds = Boolean(envApiKey && envFamId);
-  const configured = Boolean(apiKey && famId);
+  const hasDbCreds = Boolean(dbCfg.apiKey);
+  const hasEnvCreds = Boolean(envApiKey);
+  const configured = Boolean(apiKey);
 
   const source: UnifiedFamGatewayConfig['source'] =
     hasDbCreds && hasEnvCreds
@@ -121,7 +178,7 @@ export function resolveFamGatewayConfig(): UnifiedFamGatewayConfig {
     configured,
     source,
     keyId: dbRowId || undefined,
-    keyLabel: dbRowLabel || (hasEnvCreds ? 'Railway Env' : 'Sandbox'),
+    keyLabel: dbRowLabel || (hasEnvCreds ? 'Railway Env' : merchantVpa ? 'Direct Merchant VPA' : 'Sandbox'),
     apiKey,
     famId,
     merchantVpa,
@@ -132,13 +189,13 @@ export function resolveFamGatewayConfig(): UnifiedFamGatewayConfig {
 
 export async function testFamGatewayConnection(params: {
   apiKey: string;
-  famId: string;
+  famId?: string;
   baseUrl?: string;
 }): Promise<{ ok: boolean; note: string }> {
   const apiKey = String(params.apiKey || '').trim();
   const famId = String(params.famId || '').trim();
-  if (!apiKey || !famId) {
-    return { ok: false, note: 'FamGateway API Key and FAM ID are required.' };
+  if (!apiKey) {
+    return { ok: false, note: 'FamGateway API Key is required.' };
   }
 
   let safeBaseUrl = DEFAULT_FAMGATEWAY_BASE_URL;
@@ -148,24 +205,48 @@ export async function testFamGatewayConnection(params: {
     return { ok: false, note: err?.message || 'FamGateway Base URL must be a valid HTTPS URL.' };
   }
 
+  const headers: Record<string, string> = {
+    'x-api-key': apiKey,
+    Authorization: `Bearer ${apiKey}`,
+    Accept: 'application/json',
+  };
+  if (famId) {
+    headers['x-fam-id'] = famId;
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const resp = await fetch(`${safeBaseUrl}/api/v1/payments/status/fg_health_probe`, {
+    // Official famgateway.in verify endpoint (avoid /api/v1/* first since famgateway.in returns 200 HTML SPA fallback for unknown paths)
+    let resp = await fetch(`${safeBaseUrl}/api/verify-order.php?order_id=fg_health_probe`, {
       method: 'GET',
-      headers: {
-        'x-api-key': apiKey,
-        'x-fam-id': famId,
-      },
+      headers,
       signal: controller.signal,
     });
+    let ct = String(resp.headers.get('content-type') || '').toLowerCase();
+    if ((ct.includes('text/html') || ((resp.status === 404 || resp.status === 405) && !ct.includes('application/json'))) && famId) {
+      resp = await fetch(`${safeBaseUrl}/api/v1/payments/status/fg_health_probe`, {
+        method: 'GET',
+        headers,
+        signal: controller.signal,
+      });
+      ct = String(resp.headers.get('content-type') || '').toLowerCase();
+    }
     if (resp.status === 401 || resp.status === 403) {
       return { ok: false, note: `FamGateway rejected API credentials (HTTP ${resp.status}).` };
     }
     if (resp.status >= 500) {
       return { ok: false, note: `FamGateway server returned HTTP ${resp.status}.` };
     }
-    return { ok: true, note: `FamGateway reachable at ${safeBaseUrl} (HTTP ${resp.status}).` };
+    if (ct.includes('text/html')) {
+      return { ok: false, note: `FamGateway endpoint at ${safeBaseUrl} returned HTML instead of JSON API response.` };
+    }
+    const probeJson = (await resp.json().catch(() => null)) as any;
+    const probeStatus = String(probeJson?.status || '').toLowerCase();
+    if (probeStatus === 'unauthorized') {
+      return { ok: false, note: probeJson?.message || 'FamGateway rejected API key (unauthorized).' };
+    }
+    return { ok: true, note: `FamGateway JSON API verified at ${safeBaseUrl} (HTTP ${resp.status}).` };
   } catch (err: any) {
     return {
       ok: false,
@@ -565,7 +646,13 @@ export function getUnifiedSecretsStatus() {
       key: 'FAMGATEWAY_MERCHANT_VPA',
       group: 'FamGateway UPI',
       isSet: Boolean(fg.merchantVpa),
-      source: process.env.FAMGATEWAY_MERCHANT_VPA ? 'Railway Env' : fg.keyId ? 'Cloud DB' : 'Default VPA',
+      source: !fg.merchantVpa
+        ? 'Not Set'
+        : process.env.FAMGATEWAY_MERCHANT_VPA && fg.keyId
+          ? 'Unified (Both)'
+          : process.env.FAMGATEWAY_MERCHANT_VPA
+            ? 'Railway Env'
+            : 'Cloud DB',
     },
     {
       key: 'FAMGATEWAY_WEBHOOK_SECRET',
@@ -614,6 +701,7 @@ export function getUnifiedSecretsStatus() {
   return {
     famGateway: {
       configured: fg.configured,
+      directVpaConfigured: !fg.configured && Boolean(fg.merchantVpa),
       source: fg.source,
       baseUrl: fg.baseUrl,
       merchantVpa: fg.merchantVpa,

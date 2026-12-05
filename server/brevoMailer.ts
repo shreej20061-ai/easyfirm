@@ -231,13 +231,14 @@ export async function verifyBrevoCredentials(opts: {
   }
 
   const notes: string[] = [];
+  let apiVerified = false;
 
   if (opts.mode === 'api' || opts.mode === 'both') {
     const key = String(opts.apiKey || '').trim();
     if (!key || key.length < 12) {
       return {
         ok: false,
-        note: 'Enter a valid Brevo API v3 key (from Brevo Dashboard -> SMTP & API -> API Keys).',
+        note: 'Enter a valid Brevo API v3 key (from Brevo Dashboard -> SMTP & API -> API Keys, starts with xkeysib-).',
       };
     }
     try {
@@ -255,7 +256,8 @@ export async function verifyBrevoCredentials(opts: {
         return { ok: false, note: `Brevo API rejected key: ${msg}` };
       }
       const company = body?.companyName || body?.email || 'Verified Account';
-      notes.push(`Brevo API verified (${company})`);
+      apiVerified = true;
+      notes.push(`Brevo HTTPS API verified (${company})`);
     } catch (err) {
       return {
         ok: false,
@@ -290,18 +292,34 @@ export async function verifyBrevoCredentials(opts: {
         port,
         secure: port === 465,
         auth: { user, pass },
-        connectionTimeout: 8000,
-        greetingTimeout: 8000,
-        socketTimeout: 10000,
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 8000,
       });
       await transporter.verify();
       transporter.close();
       notes.push(`Brevo SMTP verified (${safeHost}:${port})`);
     } catch (err: any) {
-      return {
-        ok: false,
-        note: `Brevo SMTP handshake failed (${safeHost}:${port}): ${err?.message || 'Authentication failed'}`,
-      };
+      const rawMsg = String(err?.message || 'Authentication failed');
+      const code = String(err?.code || '');
+      const isNetworkBlockOrTimeout =
+        /timeout|ETIMEDOUT|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|Greeting never received/i.test(`${rawMsg} ${code}`);
+
+      if (opts.mode === 'both' && apiVerified && isNetworkBlockOrTimeout) {
+        notes.push(
+          `SMTP (${safeHost}:${port}) timed out (Railway Free/Hobby plans block outbound SMTP ports) — active via Brevo HTTPS API v3`
+        );
+      } else if (isNetworkBlockOrTimeout) {
+        return {
+          ok: false,
+          note: `Brevo SMTP handshake failed (${safeHost}:${port}): ${rawMsg}. Railway Free/Hobby/Trial plans block outbound SMTP ports — switch Delivery Mode to "Brevo API Only" (HTTPS port 443) or upgrade to Railway Pro.`,
+        };
+      } else {
+        return {
+          ok: false,
+          note: `Brevo SMTP handshake failed (${safeHost}:${port}): ${rawMsg}`,
+        };
+      }
     }
   }
 

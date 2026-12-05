@@ -1545,7 +1545,7 @@ export function AccountIntegrationsPage() {
   });
   const [brevoForm, setBrevoForm] = useState({
     label: 'Primary Brevo Email Key',
-    mode: 'both' as 'api' | 'smtp' | 'both',
+    mode: 'api' as 'api' | 'smtp' | 'both',
     apiKey: '',
     smtpHost: 'smtp-relay.brevo.com',
     smtpPort: '587',
@@ -1585,7 +1585,7 @@ export function AccountIntegrationsPage() {
     label: 'Primary FamGateway UPI',
     apiKey: '',
     famId: '',
-    merchantVpa: 'easyfirms@fam',
+    merchantVpa: '',
     webhookSecret: '',
     baseUrl: 'https://famgateway.in',
     verifyLive: true,
@@ -1784,7 +1784,7 @@ export function AccountIntegrationsPage() {
     } else if (provider === 'Brevo Email') {
       setBrevoForm({
         label: existingCount === 0 ? 'Primary Brevo Email Key' : `Brevo Backup Key #${existingCount + 1}`,
-        mode: 'both',
+        mode: 'api',
         apiKey: '',
         smtpHost: 'smtp-relay.brevo.com',
         smtpPort: '587',
@@ -1808,7 +1808,7 @@ export function AccountIntegrationsPage() {
         label: existingCount === 0 ? 'Primary FamGateway UPI' : `FamGateway Key #${existingCount + 1}`,
         apiKey: '',
         famId: '',
-        merchantVpa: 'easyfirms@fam',
+        merchantVpa: '',
         webhookSecret: '',
         baseUrl: 'https://famgateway.in',
         verifyLive: true,
@@ -2110,7 +2110,7 @@ export function AccountIntegrationsPage() {
       'SESSION_SECRET=',
       'FAMGATEWAY_API_KEY=',
       'FAMGATEWAY_FAM_ID=',
-      'FAMGATEWAY_MERCHANT_VPA=easyfirms@fam',
+      'FAMGATEWAY_MERCHANT_VPA=',
       'FAMGATEWAY_WEBHOOK_SECRET=',
       'FAMGATEWAY_BASE_URL=https://famgateway.in',
       'TRIGIS_ENDPOINT=https://t3.storage.dev',
@@ -2385,12 +2385,20 @@ export function AccountIntegrationsPage() {
             <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40">
               <div className="text-[11px] text-slate-500">FamGateway UPI</div>
               <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
-                {secretsStatus.famGateway?.configured ? 'Live Unified' : 'Sandbox Mode'}
+                {secretsStatus.famGateway?.configured
+                  ? 'Live Unified'
+                  : secretsStatus.famGateway?.directVpaConfigured
+                    ? 'Direct UPI VPA'
+                    : 'Sandbox Mode'}
               </div>
               <div className="text-[11px] font-mono-tabular text-slate-500 truncate mt-0.5">
                 {secretsStatus.famGateway?.configured
-                  ? `${secretsStatus.famGateway.famIdPreview} · ${secretsStatus.famGateway.merchantVpa}`
-                  : 'Add FamGateway key below'}
+                  ? [secretsStatus.famGateway.famIdPreview !== 'Not set' ? secretsStatus.famGateway.famIdPreview : '', secretsStatus.famGateway.merchantVpa]
+                      .filter(Boolean)
+                      .join(' · ') || 'API Key active'
+                  : secretsStatus.famGateway?.directVpaConfigured
+                    ? secretsStatus.famGateway.merchantVpa
+                    : 'Add FamGateway key or VPA below'}
               </div>
             </div>
             <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40">
@@ -3252,8 +3260,8 @@ export function AccountIntegrationsPage() {
               <label className="block font-medium mb-1">Delivery Mode *</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
+                  { id: 'api', label: 'Brevo API (Railway)' },
                   { id: 'both', label: 'API + SMTP Pair' },
-                  { id: 'api', label: 'Brevo API Only' },
                   { id: 'smtp', label: 'Brevo SMTP Only' },
                 ].map((opt) => (
                   <button
@@ -3270,6 +3278,9 @@ export function AccountIntegrationsPage() {
                   </button>
                 ))}
               </div>
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                Use <strong>Brevo API (HTTPS port 443)</strong> on Railway Free/Hobby plans where outbound SMTP ports (587/465) are blocked.
+              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -3601,7 +3612,7 @@ export function AccountIntegrationsPage() {
         ) : activeProvider === 'FamGateway' ? (
           <form onSubmit={addFamGatewayKey} className="space-y-3 text-xs">
             <p className="text-slate-500">
-              Configure live FamGateway UPI checkout credentials (`FAMGATEWAY_API_KEY`, `FAM_ID`, `MERCHANT_VPA`, `WEBHOOK_SECRET`, `BASE_URL`). Saved encrypted in Cloud DB and unified with Railway Variables.
+              Configure your live FamGateway API credentials (<span className="font-mono">X-Api-Key</span> + optional <span className="font-mono">FAM_ID</span>) or enter your real Merchant UPI VPA for direct scannable QR generation. Saved encrypted in Cloud DB and unified with Railway Variables.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -3615,34 +3626,37 @@ export function AccountIntegrationsPage() {
                 />
               </div>
               <div>
-                <label className="block font-medium mb-1">Merchant FAM ID *</label>
+                <label className="block font-medium mb-1">Merchant FAM ID (Optional)</label>
                 <input
-                  required
                   value={famForm.famId}
                   onChange={(e) => setFamForm({ ...famForm, famId: e.target.value })}
-                  placeholder="fam_merchant_id"
+                  placeholder="Optional for X-Api-Key accounts"
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-transparent font-mono"
                 />
               </div>
             </div>
             <div>
-              <label className="block font-medium mb-1">FamGateway API Key *</label>
+              <label className="block font-medium mb-1">
+                FamGateway API Key {famForm.merchantVpa.trim() ? '(Optional if using Direct VPA)' : '*'}
+              </label>
               <input
-                required
+                required={!famForm.merchantVpa.trim()}
                 type="password"
                 value={famForm.apiKey}
                 onChange={(e) => setFamForm({ ...famForm, apiKey: e.target.value })}
-                placeholder="fg_live_..."
+                placeholder="fg_live_... or FamGateway X-Api-Key"
                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-transparent font-mono"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-medium mb-1">Merchant UPI VPA</label>
+                <label className="block font-medium mb-1">
+                  Merchant UPI VPA {famForm.apiKey.trim() ? '(Optional Fallback)' : '*'}
+                </label>
                 <input
                   value={famForm.merchantVpa}
                   onChange={(e) => setFamForm({ ...famForm, merchantVpa: e.target.value })}
-                  placeholder="easyfirms@fam"
+                  placeholder="yourname@okaxis or yourname@fam"
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-transparent font-mono"
                 />
               </div>
@@ -3664,7 +3678,7 @@ export function AccountIntegrationsPage() {
                 type="password"
                 value={famForm.webhookSecret}
                 onChange={(e) => setFamForm({ ...famForm, webhookSecret: e.target.value })}
-                placeholder="whsec_..."
+                placeholder="whsec_... (defaults to API Key if blank)"
                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-transparent font-mono"
               />
             </div>
@@ -3675,7 +3689,7 @@ export function AccountIntegrationsPage() {
                   checked={famForm.verifyLive}
                   onChange={(e) => setFamForm({ ...famForm, verifyLive: e.target.checked })}
                 />
-                <span>Verify live FamGateway API credentials before saving</span>
+                <span>Verify live FamGateway API credentials before saving (when API Key is entered)</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input

@@ -72,10 +72,13 @@ import {
 } from '../promoAutomation';
 import { runBackgroundPortalRecheckForFirm } from '../portalVerifier';
 import {
+  buildP2PUpiIntentUri,
   collectUnifiedRuntimeSecretsForRailway,
   DEFAULT_FAMGATEWAY_BASE_URL,
   DEFAULT_FAMGATEWAY_VPA,
   getUnifiedSecretsStatus,
+  isRealMerchantVpa,
+  normalizeUpiIntentForQr,
   pushVariablesToRailway,
   resolveFamGatewayConfig,
   resolveRailwaySyncConfig,
@@ -3274,8 +3277,11 @@ router.post('/integrations/:provider/keys', requireAuth, requireSuperAdmin, asyn
     const famId = String(body.famId || body.endpointOrSender || '').trim();
     const merchantVpa = String(body.merchantVpa || DEFAULT_FAMGATEWAY_VPA).trim();
     const webhookSecret = String(body.webhookSecret || '').trim();
-    if (apiKey.length < 4 || famId.length < 2) {
-      return res.status(400).json({ error: 'FamGateway API Key and Merchant FAM ID are required.' });
+    if (apiKey.length < 4 && !isRealMerchantVpa(merchantVpa)) {
+      return res.status(400).json({ error: 'Enter your FamGateway API Key or a valid Merchant UPI VPA (e.g. name@okaxis).' });
+    }
+    if (merchantVpa && !isRealMerchantVpa(merchantVpa)) {
+      return res.status(400).json({ error: 'Enter a real Merchant UPI VPA (e.g. yourname@okaxis), not a placeholder VPA.' });
     }
     let baseUrl = DEFAULT_FAMGATEWAY_BASE_URL;
     try {
@@ -3283,7 +3289,7 @@ router.post('/integrations/:provider/keys', requireAuth, requireSuperAdmin, asyn
     } catch (err: any) {
       return res.status(400).json({ error: err?.message || 'FamGateway Base URL must be a valid HTTPS URL.' });
     }
-    if (body.verifyLive !== false) {
+    if (apiKey && body.verifyLive !== false) {
       const check = await testFamGatewayConnection({ apiKey, famId, baseUrl });
       if (!check.ok) {
         return res.status(400).json({
@@ -3293,6 +3299,8 @@ router.post('/integrations/:provider/keys', requireAuth, requireSuperAdmin, asyn
         });
       }
       testNote = check.note;
+    } else if (!apiKey && isRealMerchantVpa(merchantVpa)) {
+      testNote = `Direct Merchant UPI QR configured for ${merchantVpa}.`;
     } else {
       testStatus = 'Unverified';
       testNote = 'FamGateway UPI credentials encrypted and saved (unverified). Use Test anytime to verify gateway reachability.';
@@ -3304,10 +3312,10 @@ router.post('/integrations/:provider/keys', requireAuth, requireSuperAdmin, asyn
       merchantVpa,
       webhookSecret,
       baseUrl,
-      endpointOrSender: famId,
+      endpointOrSender: famId || merchantVpa,
     };
-    secretForPreview = apiKey;
-    endpointOrTarget = `${famId} · ${merchantVpa || baseUrl}`;
+    secretForPreview = apiKey || merchantVpa;
+    endpointOrTarget = [famId, merchantVpa || baseUrl].filter(Boolean).join(' · ');
   } else if (provider === 'Railway') {
     const apiToken = String(body.apiToken || body.apiKey || '').trim();
     const projectId = String(body.projectId || '').trim();
@@ -3857,16 +3865,29 @@ function getFamGatewayBaseUrl(): string {
   return resolveFamGatewayConfig().baseUrl;
 }
 
-function sanitizeGatewayHttpUrl(raw: unknown): string {
+function sanitizeGatewayHttpUrl(raw: unknown, baseUrl?: string, allowDataImage = false): string {
   const str = String(raw || '').trim();
   if (!str) return '';
+  if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(str)) {
+    return str;
+  }
   try {
-    const parsed = new URL(str);
+    const parsed = baseUrl ? new URL(str, baseUrl) : new URL(str);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.toString();
   } catch {
     // ignore invalid/non-http URLs
   }
   return '';
+}
+
+function extractVpaFromUpiIntent(upiUri: string): string {
+  const m = String(upiUri || '').match(/[?&]pa=([^&]+)/i);
+  if (!m?.[1]) return '';
+  try {
+    return decodeURIComponent(m[1]).trim();
+  } catch {
+    return m[1].replace(/%40/gi, '@').trim();
+  }
 }
 
 function activateFirmSubscriptionForTx(txRow: any, paymentId: string) {
@@ -3903,20 +3924,34 @@ async function queryFamGatewayRemoteStatus(gatewayOrderId: string): Promise<{ pa
   if (!fgCfg.configured || !gatewayOrderId) {
     return { paid: false };
   }
-  const resp = await fetch(`${fgCfg.baseUrl}/api/v1/payments/status/${encodeURIComponent(gatewayOrderId)}`, {
+  const headers: Record<string, string> = {
+    'x-api-key': fgCfg.apiKey,
+    Authorization: `Bearer ${fgCfg.apiKey}`,
+    Accept: 'application/json',
+  };
+  if (fgCfg.famId) {
+    headers['x-fam-id'] = fgCfg.famId;
+  }
+
+  let resp = await fetch(`${fgCfg.baseUrl}/api/verify-order.php?order_id=${encodeURIComponent(gatewayOrderId)}`, {
     method: 'GET',
-    headers: {
-      'x-api-key': fgCfg.apiKey,
-      'x-fam-id': fgCfg.famId,
-    },
+    headers,
   });
-  if (!resp.ok) {
+  let ct = String(resp.headers.get('content-type') || '').toLowerCase();
+  if ((ct.includes('text/html') || ((resp.status === 404 || resp.status === 405) && !ct.includes('application/json'))) && fgCfg.famId) {
+    resp = await fetch(`${fgCfg.baseUrl}/api/v1/payments/status/${encodeURIComponent(gatewayOrderId)}`, {
+      method: 'GET',
+      headers,
+    });
+    ct = String(resp.headers.get('content-type') || '').toLowerCase();
+  }
+  if (!resp.ok || ct.includes('text/html')) {
     return { paid: false };
   }
   const body = (await resp.json().catch(() => ({}))) as any;
   const st = String(body?.status || body?.data?.status || '').toUpperCase();
   const paid = ['PAID', 'SUCCESS', 'COMPLETED', 'SETTLED'].includes(st);
-  const paymentId = String(body?.utr || body?.payment_id || body?.transaction_id || body?.data?.utr || '');
+  const paymentId = String(body?.utr || body?.payment_id || body?.transaction_id || body?.data?.utr || body?.data?.transaction_id || '');
   return { paid, paymentId, rawStatus: st };
 }
 
@@ -3947,44 +3982,129 @@ router.post('/billing/famgateway/create-order', requireAuth, requireBillingAdmin
 
   const fgCfg = resolveFamGatewayConfig();
   const firm = db.prepare('SELECT id, name FROM firms WHERE id = ?').get(req.auth!.firmId) as any;
+  const payerRow = db.prepare('SELECT mobile FROM users WHERE id = ?').get(req.auth!.userId) as { mobile?: string } | undefined;
   const orderId = `fg_ord_${uid('')}`;
   const planLabel = plan ? `${plan.name} (1 Year)` : `+${extraGb} GB Cloud Vault`;
-  const purpose = `EASYFIRMS ${planLabel} - ${firm?.name || 'Practice'}`.slice(0, 120);
-  const vpa = fgCfg.merchantVpa || DEFAULT_FAMGATEWAY_VPA;
-  const fallbackUpiIntent = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent('EASYFIRMS Software')}&am=${amountInr.toFixed(2)}&cu=INR&tr=${encodeURIComponent(orderId)}&tn=${encodeURIComponent(purpose)}`;
+  const purpose = `EASYFIRMS ${planLabel} ${firm?.name || 'Practice'}`.slice(0, 60);
+  const configuredVpa = isRealMerchantVpa(fgCfg.merchantVpa) ? fgCfg.merchantVpa : '';
+  const directP2pIntent = configuredVpa
+    ? buildP2PUpiIntentUri({
+        vpa: configuredVpa,
+        payeeName: 'EASYFIRMS',
+        amountInr,
+        note: plan ? `EASYFIRMS ${plan.name}` : `EASYFIRMS ${extraGb}GB Vault`,
+      })
+    : '';
 
   let gatewayOrderId = orderId;
   let checkoutUrl = '';
-  let upiIntentUrl = fallbackUpiIntent;
+  let qrImageUrl = '';
+  let upiIntentUrl = directP2pIntent;
+  let merchantVpa = configuredVpa;
+  let payableAmountInr = amountInr;
   const live = fgCfg.configured;
 
   if (live) {
     try {
-      const fgResp = await fetch(`${fgCfg.baseUrl}/api/v1/payments/create`, {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'x-api-key': fgCfg.apiKey,
+        Authorization: `Bearer ${fgCfg.apiKey}`,
+      };
+      if (fgCfg.famId) {
+        headers['x-fam-id'] = fgCfg.famId;
+      }
+
+      // Call canonical FamGateway REST endpoint (/api/create-order) first; only fall back to /api/v1/payments/create if 404/405/HTML
+      let fgResp = await fetch(`${fgCfg.baseUrl}/api/create-order`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': fgCfg.apiKey,
-          'x-fam-id': fgCfg.famId,
-        },
+        headers,
         body: JSON.stringify({
-          amount: amountInr * 100,
-          currency: 'INR',
-          purpose,
-          idempotencyKey: orderId,
+          api_key: fgCfg.apiKey,
+          amount: amountInr,
+          order_id: orderId,
           customer_name: req.auth!.fullName,
           customer_email: req.auth!.email,
+          customer_phone: payerRow?.mobile || undefined,
         }),
       });
-      const fgJson = (await fgResp.json().catch(() => ({}))) as any;
-      if (!fgResp.ok) {
-        return res.status(502).json({ error: fgJson?.error || fgJson?.message || 'FamGateway order creation failed' });
+      let ct = String(fgResp.headers.get('content-type') || '').toLowerCase();
+
+      if ((ct.includes('text/html') || ((fgResp.status === 404 || fgResp.status === 405) && !ct.includes('application/json'))) && fgCfg.famId) {
+        fgResp = await fetch(`${fgCfg.baseUrl}/api/v1/payments/create`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            amount: amountInr * 100,
+            currency: 'INR',
+            purpose,
+            idempotencyKey: orderId,
+            customer_name: req.auth!.fullName,
+            customer_email: req.auth!.email,
+          }),
+        });
+        ct = String(fgResp.headers.get('content-type') || '').toLowerCase();
       }
-      gatewayOrderId = String(fgJson?.order_id || fgJson?.orderId || fgJson?.data?.order_id || orderId);
-      checkoutUrl = sanitizeGatewayHttpUrl(fgJson?.checkout_url || fgJson?.checkoutUrl || fgJson?.data?.checkout_url);
-      const rawQr = String(fgJson?.qrPayload || fgJson?.upi_intent || fgJson?.upiIntent || fgJson?.data?.qrPayload || '').trim();
-      if (rawQr.startsWith('upi://')) {
-        upiIntentUrl = rawQr;
+
+      if (ct.includes('text/html')) {
+        return res.status(502).json({
+          error: `FamGateway at ${fgCfg.baseUrl} returned an HTML page instead of a JSON order response. Verify your Base URL and API Key in Super Admin → Integrations.`,
+        });
+      }
+
+      const fgJson = (await fgResp.json().catch(() => null)) as any;
+      const statusLower = String(fgJson?.status || '').toLowerCase();
+      if (!fgResp.ok || !fgJson || statusLower === 'error' || statusLower === 'unauthorized' || statusLower === 'failed') {
+        return res.status(502).json({
+          error: fgJson?.error || fgJson?.message || `FamGateway order creation failed (HTTP ${fgResp.status})`,
+        });
+      }
+
+      const dataObj = fgJson?.data && typeof fgJson.data === 'object' ? fgJson.data : fgJson;
+      gatewayOrderId = String(dataObj?.order_id || dataObj?.orderId || fgJson?.order_id || fgJson?.orderId || orderId);
+      checkoutUrl = sanitizeGatewayHttpUrl(
+        dataObj?.checkout_url || dataObj?.checkoutUrl || fgJson?.checkout_url || fgJson?.checkoutUrl,
+        fgCfg.baseUrl
+      );
+      qrImageUrl = sanitizeGatewayHttpUrl(
+        dataObj?.qr_url || dataObj?.qrImageUrl || fgJson?.qr_url || fgJson?.qrImageUrl,
+        fgCfg.baseUrl,
+        true
+      );
+
+      const apiPayable = Number(dataObj?.payable_amount || fgJson?.payable_amount || 0);
+      if (Number.isFinite(apiPayable) && apiPayable > 0) {
+        payableAmountInr = apiPayable;
+      }
+
+      const rawQr = String(
+        dataObj?.upi_intent ||
+          dataObj?.upiIntent ||
+          dataObj?.qrPayload ||
+          dataObj?.intent_url ||
+          fgJson?.qrPayload ||
+          fgJson?.upi_intent ||
+          fgJson?.upiIntent ||
+          fgJson?.intent_url ||
+          ''
+      ).trim();
+
+      const intentPa = /^upi:\/\/pay/i.test(rawQr) ? extractVpaFromUpiIntent(rawQr) : '';
+      const apiUpiId = String(dataObj?.upi_id || fgJson?.upi_id || intentPa || '').trim();
+      if (isRealMerchantVpa(apiUpiId)) {
+        merchantVpa = apiUpiId;
+      }
+
+      if (/^upi:\/\/pay/i.test(rawQr)) {
+        upiIntentUrl = normalizeUpiIntentForQr(rawQr);
+      } else if (merchantVpa) {
+        upiIntentUrl = buildP2PUpiIntentUri({
+          vpa: merchantVpa,
+          payeeName: 'EASYFIRMS',
+          amountInr: payableAmountInr,
+          note: plan ? `EASYFIRMS ${plan.name}` : `EASYFIRMS ${extraGb}GB Vault`,
+        });
       }
     } catch (err) {
       return res.status(502).json({ error: err instanceof Error ? err.message : 'Unable to connect to FamGateway' });
@@ -4000,27 +4120,31 @@ router.post('/billing/famgateway/create-order', requireAuth, requireBillingAdmin
     req.auth!.firmId,
     orderId,
     plan ? plan.code : `storage_${extraGb}gb`,
-    amountInr,
+    payableAmountInr,
     gatewayOrderId,
     checkoutUrl,
     upiIntentUrl,
     extraGb
   );
 
-  logActivity(req.auth!.firmId, req.auth!.userId, req.auth!.fullName, 'FamGateway order created', 'billing', orderId, `${planLabel} ₹${amountInr}`);
+  logActivity(req.auth!.firmId, req.auth!.userId, req.auth!.fullName, 'FamGateway order created', 'billing', orderId, `${planLabel} ₹${payableAmountInr}`);
 
   return res.json({
     orderId,
     gatewayOrderId,
-    amountInr,
-    amountPaise: amountInr * 100,
+    amountInr: payableAmountInr,
+    baseAmountInr: amountInr,
+    amountPaise: Math.round(payableAmountInr * 100),
     currency: 'INR',
     planCode: plan ? plan.code : '',
     planName: planLabel,
     extraStorageGb: extraGb,
     checkoutUrl,
+    qrImageUrl,
     upiIntentUrl,
-    sandbox: !live,
+    merchantVpa,
+    directVpaMode: !live && Boolean(configuredVpa),
+    sandbox: !live && !configuredVpa,
   });
 });
 
@@ -4080,7 +4204,20 @@ router.post('/billing/famgateway/verify', requireAuth, requireBillingAdmin, asyn
     }
   }
 
-  // Sandbox mode when FAMGATEWAY_API_KEY / FAMGATEWAY_FAM_ID are not configured
+  const fgCfg = resolveFamGatewayConfig();
+  if (isRealMerchantVpa(fgCfg.merchantVpa)) {
+    const cleanUtr = String(utr || '').trim();
+    if (!/^[A-Za-z0-9]{8,40}$/.test(cleanUtr)) {
+      return res.status(400).json({
+        error: 'Enter the 12-digit UPI Reference / UTR from your payment app (at least 8 characters) to confirm your transfer.',
+      });
+    }
+    activateFirmSubscriptionForTx(txRow, cleanUtr);
+    logActivity(req.auth!.firmId, req.auth!.userId, req.auth!.fullName, 'Direct UPI VPA payment confirmed', 'billing', txRow.order_id, `UTR ${cleanUtr}`);
+    return res.json({ ok: true, status: 'Paid', orderId: txRow.order_id, paymentId: cleanUtr });
+  }
+
+  // Sandbox mode when neither FAMGATEWAY_API_KEY nor Merchant UPI VPA is configured
   const sbxPayId = String(utr || `fg_utr_sbx_${Date.now()}`).slice(0, 64);
   activateFirmSubscriptionForTx(txRow, sbxPayId);
   logActivity(req.auth!.firmId, req.auth!.userId, req.auth!.fullName, 'FamGateway sandbox payment completed', 'billing', txRow.order_id, `INR ${txRow.amount_inr}`);
@@ -4088,7 +4225,8 @@ router.post('/billing/famgateway/verify', requireAuth, requireBillingAdmin, asyn
 });
 
 router.post('/billing/famgateway/webhook', (req: any, res) => {
-  const secret = resolveFamGatewayConfig().webhookSecret;
+  const fgCfg = resolveFamGatewayConfig();
+  const secret = fgCfg.webhookSecret || fgCfg.apiKey;
   if (!secret) {
     return res.status(503).json({ error: 'Webhook secret not configured' });
   }
