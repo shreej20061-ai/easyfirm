@@ -48,21 +48,27 @@ jobs:
           test -f dist/.htaccess
           test -f dist/robots.txt
           test -f dist/sitemap.xml
-          test -f dist/_seo/gst-compliance-software.html
-          test -f dist/_seo/tools__gst-due-date-calendar.html
-          test -f dist/_seo/compare__easyfirms-vs-excel.html
-          test -f dist/_seo/ca-software-mumbai.html
+          test -f dist/seo-pages/gst-compliance-software.html
+          test -f dist/seo-pages/tools__gst-due-date-calendar.html
+          test -f dist/seo-pages/compare__easyfirms-vs-excel.html
+          test -f dist/seo-pages/ca-software-mumbai.html
           test -f build/easyfirms-infinityfree-dist.zip
           ls -la dist/
-          ls -la dist/_seo/
+          ls -la dist/seo-pages/
 
-      - name: Upload InfinityFree dist package (including hidden .htaccess)
+      - name: Upload InfinityFree dist package (flat htdocs root including hidden .htaccess)
         uses: actions/upload-artifact@v4
         with:
           name: infinityfree-dist
-          path: |
-            dist/
-            build/easyfirms-infinityfree-dist.zip
+          path: dist/
           include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload single ready-to-extract InfinityFree ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: easyfirms-infinityfree-zip
+          path: build/easyfirms-infinityfree-dist.zip
           if-no-files-found: error
           retention-days: 30

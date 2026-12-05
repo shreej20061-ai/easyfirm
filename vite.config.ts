@@ -23,6 +23,7 @@ function collectZipEntries(baseDir: string, currentDir = baseDir): ZipEntryInput
     const absPath = path.join(currentDir, entry.name);
     const relPath = path.relative(baseDir, absPath).replace(/\\/g, '/');
     if (entry.isDirectory()) {
+      entries.push({name: `${relPath}/`, content: Buffer.alloc(0)});
       entries.push(...collectZipEntries(baseDir, absPath));
     } else if (entry.isFile()) {
       entries.push({name: relPath, content: fs.readFileSync(absPath)});
@@ -64,7 +65,7 @@ export default defineConfig(() => {
             fs.writeFileSync(path.join(distDir, 'sitemap.xml'), generateSitemapXml(siteOrigin), 'utf-8');
             fs.writeFileSync(distIndexPath, injectSeoIntoHtml(baseIndexHtml, '/', siteOrigin), 'utf-8');
 
-            const seoDir = path.join(distDir, '_seo');
+            const seoDir = path.join(distDir, 'seo-pages');
             fs.mkdirSync(seoDir, {recursive: true});
             for (const route of SITEMAP_PUBLIC_ROUTES) {
               if (route.path === '/') continue;

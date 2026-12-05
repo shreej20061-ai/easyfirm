@@ -40,13 +40,19 @@ export function buildZipArchive(entries: ZipEntryInput[]): Buffer {
 
   for (const entry of entries) {
     const cleanName = entry.name.replace(/^\/+/, '');
+    const isDir = cleanName.endsWith('/');
     const nameBuf = Buffer.from(cleanName, 'utf8');
-    const rawBuf = Buffer.isBuffer(entry.content) ? entry.content : Buffer.from(entry.content, 'utf8');
-    const compressed = zlib.deflateRawSync(rawBuf);
-    const useDeflate = compressed.length < rawBuf.length;
+    const rawBuf = isDir
+      ? Buffer.alloc(0)
+      : Buffer.isBuffer(entry.content)
+      ? entry.content
+      : Buffer.from(entry.content, 'utf8');
+    const compressed = isDir ? Buffer.alloc(0) : zlib.deflateRawSync(rawBuf);
+    const useDeflate = !isDir && compressed.length < rawBuf.length;
     const dataBuf = useDeflate ? compressed : rawBuf;
     const method = useDeflate ? 8 : 0;
-    const crc = crc32(rawBuf);
+    const crc = isDir ? 0 : crc32(rawBuf);
+    const externalAttrs = isDir ? ((0o040755 << 16) | 0x10) >>> 0 : (0o100644 << 16) >>> 0;
 
     // Local file header (30 bytes + filename)
     const localHdr = Buffer.alloc(30);
@@ -67,7 +73,7 @@ export function buildZipArchive(entries: ZipEntryInput[]): Buffer {
     // Central directory header (46 bytes + filename)
     const centralHdr = Buffer.alloc(46);
     centralHdr.writeUInt32LE(0x02014b50, 0);
-    centralHdr.writeUInt16LE(20, 4);
+    centralHdr.writeUInt16LE((3 << 8) | 20, 4); // UNIX creator + PKZIP 2.0
     centralHdr.writeUInt16LE(20, 6);
     centralHdr.writeUInt16LE(0x0800, 8);
     centralHdr.writeUInt16LE(method, 10);
@@ -81,7 +87,7 @@ export function buildZipArchive(entries: ZipEntryInput[]): Buffer {
     centralHdr.writeUInt16LE(0, 32);
     centralHdr.writeUInt16LE(0, 34);
     centralHdr.writeUInt16LE(0, 36);
-    centralHdr.writeUInt32LE(0, 38);
+    centralHdr.writeUInt32LE(externalAttrs, 38);
     centralHdr.writeUInt32LE(offset, 42);
 
     centralParts.push(centralHdr, nameBuf);
