@@ -1,5 +1,5 @@
 {
-  "$schema": "https://railway.com",
+  "$schema": "https://easyfirms-production.up.railway.app/",
   "build": {
     "buildCommand": "bun run build"
   },
