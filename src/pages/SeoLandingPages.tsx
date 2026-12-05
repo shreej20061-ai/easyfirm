@@ -47,6 +47,10 @@ function TopicLandingTemplate({ spec, activePath }: { spec: TopicPageSpec; activ
     { path: '/gst-compliance-software', label: 'GST & QRMP Automation' },
     { path: '/tax-audit-task-management', label: 'Income Tax & 44AB Audit Tracker' },
     { path: '/ca-firm-billing-software', label: 'CA Firm Billing & Timesheets' },
+    { path: '/tds-return-filing-software', label: 'TDS 24Q/26Q & TRACES Software' },
+    { path: '/mca-roc-compliance-software', label: 'MCA & ROC Annual Compliance' },
+    { path: '/dsc-client-vault-software', label: 'Encrypted DSC & Portal Vault' },
+    { path: '/cloud-accounting-for-ca-firms', label: 'EASYFIRMS Books Cloud Accounting' },
   ];
 
   return (
@@ -500,3 +504,240 @@ export function CaFirmBillingSoftwarePage() {
     />
   );
 }
+
+export function TdsComplianceSoftwarePage() {
+  return (
+    <TopicLandingTemplate
+      activePath="/tds-return-filing-software"
+      spec={{
+        eyebrow: 'TDS RETURN & TRACES COMPLIANCE SOFTWARE',
+        h1: 'Manage Form 24Q, 26Q, 27Q, Challan 281 & Form 16/16A across all TAN clients',
+        lead: 'Track monthly 7th challan reminders, quarterly TRACES return preparation checklists, Form 16/16A distribution status, and encrypted TAN/TRACES credentials from one CA workspace.',
+        primaryCtaLabel: 'Automate TDS Workflows',
+        previewWidget: 'tasks',
+        highlights: [
+          { metric: '24Q/26Q', label: 'All quarterly TDS & TCS forms' },
+          { metric: '7th Alert', label: 'Automated challan follow-ups' },
+          { metric: 'TRACES', label: 'AES-256 encrypted login vault' },
+        ],
+        workflowsTitle: 'Zero Section 234E late-filing fees across your deductor roster',
+        workflowsSubtitle:
+          'Separate monthly challan collection from quarterly return preparation and post-filing Form 16/16A issuance.',
+        workflows: [
+          {
+            title: 'Monthly Challan 281 Due Tracking',
+            desc: 'Schedule recurring 7th-of-month deduction and deposit follow-ups for corporate, partnership, and hospital deductors.',
+          },
+          {
+            title: 'Quarterly 24Q, 26Q, 27Q & 27EQ Queue',
+            desc: 'Generate quarterly return tasks cleanly with duplicate-period protection and staff assignment by TAN group.',
+          },
+          {
+            title: 'Section 26QB / 26QC Property & Rent TDS',
+            desc: 'Track ad-hoc property buyer Form 26QB and individual tenant Form 26QC compliance inside one unified register.',
+          },
+          {
+            title: 'TRACES Portal Credentials Vault',
+            desc: 'Encrypt Deductor User ID, Password, and TAN details using server-side AES-256-GCM with team reveal logging.',
+          },
+          {
+            title: 'Form 16 / 16A Issuance Checklists',
+            desc: 'Verify CSI downloads, Conso files, and signed Form 16/16A client handoffs before the 15-day statutory cutoff.',
+          },
+          {
+            title: 'Challan Reimbursement Billing',
+            desc: 'Tag TDS late-fee reconciliations or additional correction return charges straight into client invoices.',
+          },
+        ],
+        faqs: [
+          {
+            q: 'Can articles track pending TRACES corrections separately from fresh quarterly returns?',
+            a: 'Yes. Create custom Task Categories or tags for TDS Corrections and Conso Downloads alongside standard Q1-Q4 24Q/26Q tasks.',
+          },
+          {
+            q: 'Are client TRACES passwords visible to every employee?',
+            a: 'No. Portal passwords stay masked at rest and can be revealed only by roles authorized inside Settings -> Client Portal.',
+          },
+        ],
+      }}
+    />
+  );
+}
+
+export function McaRocCompliancePage() {
+  return (
+    <TopicLandingTemplate
+      activePath="/mca-roc-compliance-software"
+      spec={{
+        eyebrow: 'MCA, ROC & LLP ANNUAL COMPLIANCE SOFTWARE',
+        h1: 'Track AOC-4, MGT-7, ADT-1, DPT-3, DIR-3 KYC & LLP Form 8/11 on one radar',
+        lead: 'Purpose-built for Company Secretaries and CA corporate law desks managing CIN/LLPIN masters, director DINs, Class-3 DSC token expiry dates, and annual ROC filing checklists.',
+        primaryCtaLabel: 'Manage Corporate Filings',
+        previewWidget: 'vault',
+        highlights: [
+          { metric: 'ROC + LLP', label: 'AOC-4, MGT-7, Form 8 & Form 11' },
+          { metric: 'DIN/KYC', label: 'Director DIN & DIR-3 KYC tracker' },
+          { metric: 'DSC Radar', label: 'Advance token expiry alerts' },
+        ],
+        workflowsTitle: 'Keep every Private Limited company and LLP in active compliance',
+        workflowsSubtitle:
+          'Avoid Rs. 100/day MCA additional fees by connecting director contact masters directly to company filing tasks.',
+        workflows: [
+          {
+            title: 'CIN & LLPIN Master Records',
+            desc: 'Maintain incorporation date, authorized capital, AGM cutoff dates, and signatory contacts per corporate entity.',
+          },
+          {
+            title: 'Director DIN & DSC Expiry Tracking',
+            desc: 'Monitor every director and designated partner Class-3 DSC expiry date inside Contact Persons with encrypted DSC PINs.',
+          },
+          {
+            title: 'AOC-4, MGT-7, DPT-3 & ADT-1 Flows',
+            desc: 'Standardize statutory checklists from Board Meeting Notice and Balance Sheet signing to SRN challan archival.',
+          },
+          {
+            title: 'LLP Form 11 (May) & Form 8 (Oct)',
+            desc: 'Bulk-schedule annual LLP compliance tasks across all LLP entities without manual calendar copying.',
+          },
+          {
+            title: 'Physical Register & Minutes Control',
+            desc: 'Track inward/outward movement of Share Certificates, Statutory Registers, and signed Minutes Books in Register In/Out.',
+          },
+          {
+            title: 'MCA V3 Portal Password Security',
+            desc: 'Store Business/Registered MCA logins and signatory token details safely behind AES-256 encryption.',
+          },
+        ],
+        faqs: [
+          {
+            q: 'Can we track SRN receipts and MCA challans per company?',
+            a: 'Yes. Attach SRN acknowledgement PDFs directly to each MCA task or client document folder inside encrypted cloud storage.',
+          },
+          {
+            q: 'Does EASYFIRMS alert us before director DSC tokens expire?',
+            a: 'Yes. The Contact Person -> DSC Status view highlights expired and expiring tokens in advance so renewals happen before AGM season.',
+          },
+        ],
+      }}
+    />
+  );
+}
+
+export function DscVaultSoftwarePage() {
+  return (
+    <TopicLandingTemplate
+      activePath="/dsc-client-vault-software"
+      spec={{
+        eyebrow: 'AES-256 CLIENT VAULT & DSC TOKEN MANAGER',
+        h1: 'Encrypt every client GST, ITR, TRACES & MCA login plus Class-3 DSC expiry date',
+        lead: 'Replace plain-text spreadsheet password sheets with server-side AES-256-GCM credential vaults, masked article access, reveal audit logs, and Class-3 Digital Signature expiry tracking.',
+        primaryCtaLabel: 'Secure Client Credentials',
+        previewWidget: 'vault',
+        highlights: [
+          { metric: 'AES-256', label: 'GCM server-side encryption' },
+          { metric: 'Audit Log', label: 'Every password reveal logged' },
+          { metric: 'DSC Pins', label: 'Encrypted signatory token pins' },
+        ],
+        workflowsTitle: 'Bank-grade taxpayer confidentiality across partners and articles',
+        workflowsSubtitle:
+          'Give teams speed during filing week while ensuring sensitive government portal logins are never leaked in Excel files.',
+        workflows: [
+          {
+            title: 'Multi-Portal Credential Store',
+            desc: 'Store Income Tax, GST, TRACES, MCA V3, DGFT, PF/ESIC, and custom portal usernames/passwords on every client card.',
+          },
+          {
+            title: 'Masked by Default for Junior Staff',
+            desc: 'Control credential reveal permissions per role in Settings so interns file tasks cleanly without exporting raw passwords.',
+          },
+          {
+            title: 'Mandatory Reveal Audit Trail',
+            desc: 'Every click to view a client portal password writes user identity, timestamp, and client ID to Portal Log.',
+          },
+          {
+            title: 'Chrome Extension Direct Sync',
+            desc: 'Connect the EASYFIRMS Portal Sync Chrome Extension to verify GST & Income Tax filing status smoothly.',
+          },
+          {
+            title: 'Director & Partner DSC Vault',
+            desc: 'Store DSC serial, holder name, expiry date, USB token custodian, and encrypted PIN inside Contact Persons.',
+          },
+          {
+            title: 'Firm-Isolated Document Buckets',
+            desc: 'Archive client PAN, COI, GST Certificate, and signed financials in isolated cloud buckets with instant search.',
+          },
+        ],
+        faqs: [
+          {
+            q: 'How are passwords stored on EASYFIRMS servers?',
+            a: 'All portal credentials and DSC PINs are encrypted server-side with AES-256-GCM before persisting to cloud storage—plain-text passwords are never stored in browser cache or client state.',
+          },
+          {
+            q: 'Can partners inspect who viewed a client Income Tax login?',
+            a: 'Yes. Open Clients -> Portal Log anytime to view a filterable audit trail of every credential reveal.',
+          },
+        ],
+      }}
+    />
+  );
+}
+
+export function CloudAccountingCaPage() {
+  return (
+    <TopicLandingTemplate
+      activePath="/cloud-accounting-for-ca-firms"
+      spec={{
+        eyebrow: 'EASYFIRMS BOOKS · CLOUD GST ACCOUNTING',
+        h1: 'Multi-client GST accounting, vouchers & financial reports inside your CA suite',
+        lead: 'Switch seamlessly from EASYFIRMS PMS deadlines into EASYFIRMS Books to create GST sales invoices, record purchase bills, monitor cash/bank ledgers, and export Balance Sheets & P&L statements.',
+        primaryCtaLabel: 'Explore EASYFIRMS Books',
+        previewWidget: 'team',
+        highlights: [
+          { metric: 'Multi-Org', label: 'Separate client books & FYs' },
+          { metric: 'P&L + BS', label: 'Real-time financial statements' },
+          { metric: 'PDF Print', label: 'GST tax invoice & ledger PDFs' },
+        ],
+        workflowsTitle: 'Built for CA offices managing write-up and retainer bookkeeping clients',
+        workflowsSubtitle:
+          'Manage multiple client organisations and financial years from the same browser workspace as your tax & audit tasks.',
+        workflows: [
+          {
+            title: 'Multi-Organisation & Multi-FY Books',
+            desc: 'Create unlimited client accounting organisations segmented by Financial Year cleanly inside the Books suite.',
+          },
+          {
+            title: 'Sales, Purchase, Debit/Credit & Journal Vouchers',
+            desc: 'Record full GST-ready tax invoices, receipts, payments, contra transfers, and year-end adjustment journals.',
+          },
+          {
+            title: 'Instant Trial Balance, P&L & Balance Sheet',
+            desc: 'Drill from summary schedules straight to ledger transactions without waiting for client Tally backup transfers.',
+          },
+          {
+            title: 'Item Stock & HSN Valuation',
+            desc: 'Track inventory SKUs, opening balances, and closing stock valuation alongside GST rate slabs.',
+          },
+          {
+            title: 'Downloadable Voucher & Report PDFs',
+            desc: 'Export clean client invoices and financial statement PDFs generated natively by the cloud backend.',
+          },
+          {
+            title: 'Unified Login with Practice Management',
+            desc: 'Partners and accounting staff toggle between PMS tasks and Books vouchers from the left product rail.',
+          },
+        ],
+        faqs: [
+          {
+            q: 'Is EASYFIRMS Books included inside our firm workspace?',
+            a: 'Yes. Authenticated firm members can switch between PMS Practice Management and EASYFIRMS Books directly from the workspace rail.',
+          },
+          {
+            q: 'Where are Books vouchers and ledgers saved?',
+            a: 'All Books organisations, vouchers, and reports replicate in real time to your firm cloud persistence vault with zero local file corruption risk.',
+          },
+        ],
+      }}
+    />
+  );
+}
+

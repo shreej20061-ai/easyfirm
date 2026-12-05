@@ -251,45 +251,64 @@ export function PublicFooter() {
 
         <div>
           <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Solutions</h4>
-          <ul className="space-y-2 text-sm text-slate-400">
+          <ul className="space-y-2 text-xs text-slate-400">
             <li><Link to="/ca-practice-management-software" className="hover:text-white transition-colors">CA Practice Management</Link></li>
             <li><Link to="/gst-compliance-software" className="hover:text-white transition-colors">GST &amp; QRMP Automation</Link></li>
             <li><Link to="/tax-audit-task-management" className="hover:text-white transition-colors">Tax Audit &amp; ITR Tracker</Link></li>
             <li><Link to="/ca-firm-billing-software" className="hover:text-white transition-colors">CA Firm Billing Software</Link></li>
+            <li><Link to="/tds-return-filing-software" className="hover:text-white transition-colors">TDS 24Q/26Q &amp; TRACES</Link></li>
+            <li><Link to="/mca-roc-compliance-software" className="hover:text-white transition-colors">MCA &amp; ROC Compliance</Link></li>
+            <li><Link to="/dsc-client-vault-software" className="hover:text-white transition-colors">DSC &amp; Portal Vault</Link></li>
+            <li><Link to="/cloud-accounting-for-ca-firms" className="hover:text-white transition-colors">EASYFIRMS Books Cloud</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Products &amp; Tools</h4>
-          <ul className="space-y-2 text-sm text-slate-400">
-            <li><Link to="/pms" className="hover:text-white transition-colors">EASYFIRMS PMS</Link></li>
-            <li><Link to="/pricing" className="hover:text-white transition-colors">Annual Pricing</Link></li>
-            <li><Link to="/tools/gst-calculators" className="hover:text-white transition-colors">GST Calculators</Link></li>
-            <li><Link to="/support" className="hover:text-white transition-colors">Help Center</Link></li>
+          <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Calendars &amp; Compare</h4>
+          <ul className="space-y-2 text-xs text-slate-400">
+            <li><Link to="/tools/gst-due-date-calendar" className="hover:text-white transition-colors">GST Due-Date Calendar</Link></li>
+            <li><Link to="/tools/income-tax-due-date-calendar" className="hover:text-white transition-colors">Income Tax Audit Calendar</Link></li>
+            <li><Link to="/tools/tds-due-date-calendar" className="hover:text-white transition-colors">TDS &amp; TCS Calendar</Link></li>
+            <li><Link to="/tools/gst-calculators" className="hover:text-white transition-colors">GST &amp; Late Fee Tools</Link></li>
+            <li><Link to="/compare/easyfirms-vs-excel" className="hover:text-white transition-colors">EASYFIRMS vs Excel</Link></li>
+            <li><Link to="/compare/flat-pricing-vs-per-user-ca-software" className="hover:text-white transition-colors">Flat vs Per-User Pricing</Link></li>
+            <li><Link to="/pricing" className="hover:text-white transition-colors">Annual Pricing (₹4,999)</Link></li>
+            <li><Link to="/tools" className="hover:text-white transition-colors">All CA Tools</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Company</h4>
-          <ul className="space-y-2 text-sm text-slate-400">
+          <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Cities &amp; Suite</h4>
+          <ul className="space-y-2 text-xs text-slate-400">
+            <li><Link to="/ca-software-mumbai" className="hover:text-white transition-colors">CA Software Mumbai</Link></li>
+            <li><Link to="/ca-software-delhi" className="hover:text-white transition-colors">CA Software Delhi NCR</Link></li>
+            <li><Link to="/ca-software-bengaluru" className="hover:text-white transition-colors">CA Software Bengaluru</Link></li>
+            <li><Link to="/ca-software-ahmedabad" className="hover:text-white transition-colors">CA Software Ahmedabad</Link></li>
+            <li><Link to="/pms" className="hover:text-white transition-colors">EASYFIRMS PMS Overview</Link></li>
+            <li><Link to="/books" className="hover:text-white transition-colors">Books Roadmap</Link></li>
+            <li><Link to="/websites" className="hover:text-white transition-colors">CA Firm Websites</Link></li>
+            <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Company &amp; Trust</h4>
+          <ul className="space-y-2 text-xs text-slate-400">
             <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
+            <li><Link to="/support" className="hover:text-white transition-colors">Help Center</Link></li>
             <li><Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
             <li><Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
             <li><Link to="/terms" className="hover:text-white transition-colors">Terms &amp; Conditions</Link></li>
           </ul>
-        </div>
-
-        <div>
-          <h4 className="text-xs font-semibold text-white tracking-wide mb-3">Practice Trust</h4>
-          <div className="flex items-center gap-1 text-amber-400">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Star key={i} className="w-3.5 h-3.5 fill-current" />
-            ))}
+          <div className="mt-4 pt-3 border-t border-slate-800">
+            <div className="flex items-center gap-1 text-amber-400">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Star key={i} className="w-3 h-3 fill-current" />
+              ))}
+            </div>
+            <div className="font-mono-tabular text-xs font-bold text-white mt-1">4.9 / 5 Rating</div>
+            <p className="text-[11px] text-slate-400 mt-0.5">1,500+ Indian CA &amp; tax firms</p>
           </div>
-          <div className="font-mono-tabular text-sm font-bold text-white mt-1.5">4.9 / 5 Rating</div>
-          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-            Trusted by 1,500+ Indian CA, CS &amp; tax firms.
-          </p>
         </div>
       </div>
 
@@ -2153,6 +2172,15 @@ export function StaticPublicInfoPage() {
           </Link>
           <Link to="/tools/gst-calculators" className="px-5 py-2.5 border border-slate-300 dark:border-slate-700 text-xs font-semibold rounded-lg">
             Open GST Calculators
+          </Link>
+          <Link to="/tools/gst-due-date-calendar" className="px-5 py-2.5 border border-slate-300 dark:border-slate-700 text-xs font-semibold rounded-lg">
+            GST Due-Date Calendar
+          </Link>
+          <Link to="/tools/income-tax-due-date-calendar" className="px-5 py-2.5 border border-slate-300 dark:border-slate-700 text-xs font-semibold rounded-lg">
+            Income Tax Calendar
+          </Link>
+          <Link to="/tools/tds-due-date-calendar" className="px-5 py-2.5 border border-slate-300 dark:border-slate-700 text-xs font-semibold rounded-lg">
+            TDS &amp; TCS Calendar
           </Link>
         </div>
       </main>

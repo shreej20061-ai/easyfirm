@@ -171,6 +171,30 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
         'Convert completed GST/ITR tasks into fee invoices automatically, track client expenses, manage receipts, and measure staff profitability.',
       keywords: 'CA firm billing software, Chartered Accountant invoice software, CA retainer fee management',
     },
+    '/tds-return-filing-software': {
+      title: 'TDS Return & 24Q/26Q Compliance Software | EASYFIRMS',
+      description:
+        'Automate Form 24Q, 26Q, 27Q & 27EQ TDS tasks, challan due dates, Form 16/16A follow-ups & TRACES credential vaults for Indian CA firms.',
+      keywords: 'TDS return software for CAs, 24Q 26Q tracker software, TRACES compliance software India',
+    },
+    '/mca-roc-compliance-software': {
+      title: 'MCA & ROC Annual Compliance Software | EASYFIRMS',
+      description:
+        'Track ROC AOC-4, MGT-7, ADT-1, DPT-3, DIR-3 KYC & LLP Form 8/11 filings alongside DIN & Class-3 DSC expiry alerts in one workspace.',
+      keywords: 'MCA ROC compliance software, CS firm practice management software, AOC-4 MGT-7 tracker',
+    },
+    '/dsc-client-vault-software': {
+      title: 'Encrypted Client Password & DSC Vault | EASYFIRMS',
+      description:
+        'Store client GST, Income Tax, TRACES, MCA logins & DSC token expiry dates with AES-256-GCM encryption, RBAC controls & full audit logs.',
+      keywords: 'CA client password manager, encrypted DSC tracker software, GST ITR login vault for CA firms',
+    },
+    '/cloud-accounting-for-ca-firms': {
+      title: 'Cloud Accounting & GST Books for CA Firms | EASYFIRMS',
+      description:
+        'Run multi-client GST invoicing, purchase vouchers, balance sheets, P&L & stock reports inside EASYFIRMS Books alongside your PMS workspace.',
+      keywords: 'cloud accounting software for CA firms, GST voucher software India, EASYFIRMS Books',
+    },
     '/pms': {
       title: 'EASYFIRMS PMS – CA Task & Client Vault Software',
       description:
@@ -208,9 +232,81 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
       },
     },
+    '/tools/gst-due-date-calendar': {
+      title: 'GST Due Date Calendar FY 2025-26 & 2026-27 | EASYFIRMS',
+      description:
+        'Complete interactive GST due-date calendar covering GSTR-1, GSTR-3B, QRMP IFF, PMT-06, Composition CMP-08, GSTR-4 & annual GSTR-9/9C deadlines.',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'EASYFIRMS Interactive GST Due-Date Calendar',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        url: canonicalUrl,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      },
+    },
+    '/tools/income-tax-due-date-calendar': {
+      title: 'Income Tax & 44AB Audit Due Date Calendar | EASYFIRMS',
+      description:
+        'Track Section 211 Advance Tax dates, Form 3CA/3CB/3CD Tax Audit deadlines, ITR-1 to ITR-7 due dates & transfer pricing cutoffs cleanly.',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'EASYFIRMS Income Tax & Audit Due-Date Calendar',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        url: canonicalUrl,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      },
+    },
+    '/tools/tds-due-date-calendar': {
+      title: 'TDS & TCS Due Date Calendar (24Q/26Q/27Q) | EASYFIRMS',
+      description:
+        'Interactive TDS compliance calendar for monthly challan 281 payments, quarterly 24Q/26Q/27Q/27EQ returns & Form 16/16A certificate cutoffs.',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'EASYFIRMS Interactive TDS & TCS Due-Date Calendar',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        url: canonicalUrl,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      },
+    },
+    '/compare/easyfirms-vs-excel': {
+      title: 'EASYFIRMS PMS vs Excel Spreadsheets for CAs | EASYFIRMS',
+      description:
+        'Compare automated GST/ITR period creation, AES-256 encrypted client vaults & live staff timers against fragile Excel sheets and WhatsApp trackers.',
+    },
+    '/compare/flat-pricing-vs-per-user-ca-software': {
+      title: 'Flat ₹4,999 CA Software vs Per-User Pricing | EASYFIRMS',
+      description:
+        'See how EASYFIRMS flat annual firm pricing saves Indian CA practices 60-75% every year compared to per-seat software as articles and teams grow.',
+    },
+    '/ca-software-mumbai': {
+      title: 'CA Practice Management Software in Mumbai | EASYFIRMS',
+      description:
+        'Built for Mumbai, Navi Mumbai & Thane CA firms handling high-volume GST, corporate audits, MCA filings & multi-partner practices from ₹4,999/yr.',
+    },
+    '/ca-software-delhi': {
+      title: 'CA Practice Management Software in Delhi NCR | EASYFIRMS',
+      description:
+        'Powering Delhi, Gurugram & Noida Chartered Accountants with automated GST QRMP, Section 44AB tax audits, TRACES vaults & firm billing.',
+    },
+    '/ca-software-bengaluru': {
+      title: 'CA Software in Bengaluru for Startup & Tax CAs | EASYFIRMS',
+      description:
+        'Designed for Bengaluru & Karnataka CA firms managing startup ROC compliance, ESOP/FEMA checklists, monthly GST & recurring retainers.',
+    },
+    '/ca-software-ahmedabad': {
+      title: 'CA Software in Ahmedabad & Gujarat for GST CAs | EASYFIRMS',
+      description:
+        'Trusted by Ahmedabad, Surat & Vadodara CA & tax practitioners for QRMP GST automation, textile/manufacturing audits & zero-GST pricing.',
+    },
     '/tools': {
       title: 'Free Indian CA & Tax Calculators | EASYFIRMS Tools',
-      description: 'Free GST amount split, late fee, and Section 211 advance tax utilities built specifically for Indian CA firms.',
+      description: 'Free GST amount split, late fee, Section 211 advance tax utilities & live statutory calendars for Indian CAs.',
     },
     '/books': {
       title: 'EASYFIRMS Books – GST Cloud Accounting for CA Firms',

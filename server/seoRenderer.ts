@@ -15,11 +15,24 @@ export const SITEMAP_PUBLIC_ROUTES: Array<{ path: string; changefreq: string; pr
   { path: '/gst-compliance-software', changefreq: 'weekly', priority: '0.95' },
   { path: '/tax-audit-task-management', changefreq: 'weekly', priority: '0.9' },
   { path: '/ca-firm-billing-software', changefreq: 'weekly', priority: '0.9' },
+  { path: '/tds-return-filing-software', changefreq: 'weekly', priority: '0.9' },
+  { path: '/mca-roc-compliance-software', changefreq: 'weekly', priority: '0.9' },
+  { path: '/dsc-client-vault-software', changefreq: 'weekly', priority: '0.9' },
+  { path: '/cloud-accounting-for-ca-firms', changefreq: 'weekly', priority: '0.9' },
   { path: '/pms', changefreq: 'weekly', priority: '0.9' },
   { path: '/pricing', changefreq: 'weekly', priority: '0.9' },
   { path: '/tools/gst-calculators', changefreq: 'monthly', priority: '0.85' },
+  { path: '/tools/gst-due-date-calendar', changefreq: 'monthly', priority: '0.85' },
+  { path: '/tools/income-tax-due-date-calendar', changefreq: 'monthly', priority: '0.85' },
+  { path: '/tools/tds-due-date-calendar', changefreq: 'monthly', priority: '0.85' },
+  { path: '/compare/easyfirms-vs-excel', changefreq: 'monthly', priority: '0.85' },
+  { path: '/compare/flat-pricing-vs-per-user-ca-software', changefreq: 'monthly', priority: '0.85' },
+  { path: '/ca-software-mumbai', changefreq: 'monthly', priority: '0.8' },
+  { path: '/ca-software-delhi', changefreq: 'monthly', priority: '0.8' },
+  { path: '/ca-software-bengaluru', changefreq: 'monthly', priority: '0.8' },
+  { path: '/ca-software-ahmedabad', changefreq: 'monthly', priority: '0.8' },
   { path: '/tools', changefreq: 'monthly', priority: '0.7' },
-  { path: '/books', changefreq: 'monthly', priority: '0.6' },
+  { path: '/books', changefreq: 'monthly', priority: '0.65' },
   { path: '/websites', changefreq: 'monthly', priority: '0.6' },
   { path: '/about', changefreq: 'monthly', priority: '0.6' },
   { path: '/faq', changefreq: 'monthly', priority: '0.7' },
@@ -64,8 +77,17 @@ export function generateRobotsTxt(origin: string, disallowAll = false): string {
     'Allow: /gst-compliance-software',
     'Allow: /tax-audit-task-management',
     'Allow: /ca-firm-billing-software',
+    'Allow: /tds-return-filing-software',
+    'Allow: /mca-roc-compliance-software',
+    'Allow: /dsc-client-vault-software',
+    'Allow: /cloud-accounting-for-ca-firms',
     'Allow: /pricing',
-    'Allow: /tools/gst-calculators',
+    'Allow: /tools/',
+    'Allow: /compare/',
+    'Allow: /ca-software-mumbai',
+    'Allow: /ca-software-delhi',
+    'Allow: /ca-software-bengaluru',
+    'Allow: /ca-software-ahmedabad',
     'Disallow: /pms/',
     'Disallow: /account/',
     'Disallow: /api/',
@@ -302,6 +324,90 @@ export function resolveSeoRouteMeta(rawPath: string, origin: string): SeoRouteMe
         ],
       },
     },
+    '/tds-return-filing-software': {
+      title: 'TDS Return & 24Q/26Q Compliance Software | EASYFIRMS',
+      description:
+        'Automate Form 24Q, 26Q, 27Q & 27EQ TDS tasks, challan due dates, Form 16/16A follow-ups & TRACES credential vaults for Indian CA firms.',
+      keywords:
+        'TDS return software for CAs, 24Q 26Q tracker software, TRACES compliance software India, Form 16 tracking tool CA firms',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          baseAppNode,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${cleanOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'TDS Return Filing Software', item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    },
+    '/mca-roc-compliance-software': {
+      title: 'MCA & ROC Annual Compliance Software | EASYFIRMS',
+      description:
+        'Track ROC AOC-4, MGT-7, ADT-1, DPT-3, DIR-3 KYC & LLP Form 8/11 filings alongside DIN & Class-3 DSC expiry alerts in one workspace.',
+      keywords:
+        'MCA ROC compliance software, CS firm practice management software, AOC-4 MGT-7 tracker, LLP Form 11 compliance software India',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          baseAppNode,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${cleanOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'MCA & ROC Compliance Software', item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    },
+    '/dsc-client-vault-software': {
+      title: 'Encrypted Client Password & DSC Vault | EASYFIRMS',
+      description:
+        'Store client GST, Income Tax, TRACES, MCA logins & DSC token expiry dates with AES-256-GCM encryption, RBAC controls & full audit logs.',
+      keywords:
+        'CA client password manager, encrypted DSC tracker software, GST ITR login vault for CA firms, AES-256 client portal vault',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          baseAppNode,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${cleanOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'DSC & Client Vault Software', item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    },
+    '/cloud-accounting-for-ca-firms': {
+      title: 'Cloud Accounting & GST Books for CA Firms | EASYFIRMS',
+      description:
+        'Run multi-client GST invoicing, purchase vouchers, balance sheets, P&L & stock reports inside EASYFIRMS Books alongside your PMS workspace.',
+      keywords:
+        'cloud accounting software for CA firms, GST voucher software India, multi-company CA accounting, EASYFIRMS Books',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          baseAppNode,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${cleanOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'Cloud Accounting for CA Firms', item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    },
     '/pms': {
       title: 'EASYFIRMS PMS – CA Task & Client Vault Software',
       description:
@@ -343,10 +449,128 @@ export function resolveSeoRouteMeta(rawPath: string, origin: string): SeoRouteMe
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
       },
     },
+    '/tools/gst-due-date-calendar': {
+      title: 'GST Due Date Calendar FY 2025-26 & 2026-27 | EASYFIRMS',
+      description:
+        'Complete interactive GST due-date calendar covering GSTR-1, GSTR-3B, QRMP IFF, PMT-06, Composition CMP-08, GSTR-4 & annual GSTR-9/9C deadlines.',
+      keywords:
+        'GST due date calendar India, GSTR-1 GSTR-3B due dates, QRMP IFF PMT-06 schedule, CMP-08 due dates FY 2025-26',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'EASYFIRMS Interactive GST Due-Date Calendar',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        url: canonicalUrl,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      },
+    },
+    '/tools/income-tax-due-date-calendar': {
+      title: 'Income Tax & 44AB Audit Due Date Calendar | EASYFIRMS',
+      description:
+        'Track Section 211 Advance Tax dates, Form 3CA/3CB/3CD Tax Audit deadlines, ITR-1 to ITR-7 due dates & transfer pricing cutoffs cleanly.',
+      keywords:
+        'Income Tax due date calendar India, Section 44AB tax audit due date, Advance Tax due dates, ITR filing calendar',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'EASYFIRMS Income Tax & Audit Due-Date Calendar',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        url: canonicalUrl,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      },
+    },
+    '/tools/tds-due-date-calendar': {
+      title: 'TDS & TCS Due Date Calendar (24Q/26Q/27Q) | EASYFIRMS',
+      description:
+        'Interactive TDS compliance calendar for monthly challan 281 payments, quarterly 24Q/26Q/27Q/27EQ returns & Form 16/16A certificate cutoffs.',
+      keywords:
+        'TDS due date calendar, 24Q 26Q return due dates, TDS challan payment due date, Form 16 16A deadline India',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'EASYFIRMS Interactive TDS & TCS Due-Date Calendar',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        url: canonicalUrl,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      },
+    },
+    '/compare/easyfirms-vs-excel': {
+      title: 'EASYFIRMS PMS vs Excel Spreadsheets for CAs | EASYFIRMS',
+      description:
+        'Compare automated GST/ITR period creation, AES-256 encrypted client vaults & live staff timers against fragile Excel sheets and WhatsApp trackers.',
+      keywords:
+        'CA office Excel replacement, EASYFIRMS vs Excel spreadsheets, CA task tracker vs spreadsheet, compliance management vs Excel',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          baseAppNode,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${cleanOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'EASYFIRMS vs Excel', item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    },
+    '/compare/flat-pricing-vs-per-user-ca-software': {
+      title: 'Flat ₹4,999 CA Software vs Per-User Pricing | EASYFIRMS',
+      description:
+        'See how EASYFIRMS flat annual firm pricing saves Indian CA practices 60-75% every year compared to per-seat software as articles and teams grow.',
+      keywords:
+        'flat pricing CA software, CA practice software without per user fees, affordable CA firm software vs per seat pricing',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          baseAppNode,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${cleanOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'Flat Pricing vs Per-User CA Software', item: canonicalUrl },
+            ],
+          },
+        ],
+      },
+    },
+    '/ca-software-mumbai': {
+      title: 'CA Practice Management Software in Mumbai | EASYFIRMS',
+      description:
+        'Built for Mumbai, Navi Mumbai & Thane CA firms handling high-volume GST, corporate audits, MCA filings & multi-partner practices from ₹4,999/yr.',
+      keywords:
+        'CA practice management software Mumbai, GST compliance software Navi Mumbai, CA firm billing software Mumbai',
+    },
+    '/ca-software-delhi': {
+      title: 'CA Practice Management Software in Delhi NCR | EASYFIRMS',
+      description:
+        'Powering Delhi, Gurugram & Noida Chartered Accountants with automated GST QRMP, Section 44AB tax audits, TRACES vaults & firm billing.',
+      keywords:
+        'CA practice management software Delhi NCR, CA office software Gurugram Noida, GST task software Delhi',
+    },
+    '/ca-software-bengaluru': {
+      title: 'CA Software in Bengaluru for Startup & Tax CAs | EASYFIRMS',
+      description:
+        'Designed for Bengaluru & Karnataka CA firms managing startup ROC compliance, ESOP/FEMA checklists, monthly GST & recurring retainers.',
+      keywords:
+        'CA practice management software Bengaluru, ROC compliance software Bangalore, startup CA firm software India',
+    },
+    '/ca-software-ahmedabad': {
+      title: 'CA Software in Ahmedabad & Gujarat for GST CAs | EASYFIRMS',
+      description:
+        'Trusted by Ahmedabad, Surat & Vadodara CA & tax practitioners for QRMP GST automation, textile/manufacturing audits & zero-GST pricing.',
+      keywords:
+        'CA practice management software Ahmedabad, GST software Surat Vadodara, Gujarat CA office management software',
+    },
     '/tools': {
       title: 'Free Indian CA & Tax Calculators | EASYFIRMS Tools',
-      description: 'Free GST amount split, GSTR-3B late fee, and Section 211 advance tax utilities built specifically for Indian Chartered Accountants.',
-      keywords: 'CA tax tools India, free GST calculator for Chartered Accountants',
+      description: 'Free GST amount split, late fee, Section 211 advance tax utilities & live statutory calendars for Indian CAs.',
+      keywords: 'CA tax tools India, free GST calculator, GST due date calendar',
     },
     '/books': {
       title: 'EASYFIRMS Books – GST Cloud Accounting for CA Firms',

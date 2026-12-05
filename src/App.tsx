@@ -6,9 +6,19 @@ import { ContactPage, GstCalculatorsPage, HomePage, PricingPage, StaticPublicInf
 import {
   CaFirmBillingSoftwarePage,
   CaPracticeManagementPage,
+  CloudAccountingCaPage,
+  DscVaultSoftwarePage,
   GstComplianceSoftwarePage,
+  McaRocCompliancePage,
   TaxAuditTaskManagementPage,
+  TdsComplianceSoftwarePage,
 } from './pages/SeoLandingPages';
+import {
+  CityCaSoftwarePage,
+  CompareFlatPricingPage,
+  CompareVsExcelPage,
+  StatutoryDueDateCalendarPage,
+} from './pages/SeoExpandedPages';
 import { SeoManager } from './lib/seo';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import CheckoutPage from './pages/CheckoutPage';
@@ -157,15 +167,28 @@ export default function App() {
           <SeoManager />
           <ErrorBoundary>
           <Routes>
-            {/* Public Marketing & Dedicated CA SEO Website */}
+            {/* Public Marketing & Dedicated CA SEO Website (30 Indexable Pages) */}
             <Route path="/" element={<HomePage />} />
             <Route path="/ca-practice-management-software" element={<CaPracticeManagementPage />} />
             <Route path="/gst-compliance-software" element={<GstComplianceSoftwarePage />} />
             <Route path="/tax-audit-task-management" element={<TaxAuditTaskManagementPage />} />
             <Route path="/ca-firm-billing-software" element={<CaFirmBillingSoftwarePage />} />
+            <Route path="/tds-return-filing-software" element={<TdsComplianceSoftwarePage />} />
+            <Route path="/mca-roc-compliance-software" element={<McaRocCompliancePage />} />
+            <Route path="/dsc-client-vault-software" element={<DscVaultSoftwarePage />} />
+            <Route path="/cloud-accounting-for-ca-firms" element={<CloudAccountingCaPage />} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/tools/gst-calculators" element={<GstCalculatorsPage />} />
+            <Route path="/tools/gst-due-date-calendar" element={<StatutoryDueDateCalendarPage kind="gst" />} />
+            <Route path="/tools/income-tax-due-date-calendar" element={<StatutoryDueDateCalendarPage kind="income-tax" />} />
+            <Route path="/tools/tds-due-date-calendar" element={<StatutoryDueDateCalendarPage kind="tds" />} />
+            <Route path="/compare/easyfirms-vs-excel" element={<CompareVsExcelPage />} />
+            <Route path="/compare/flat-pricing-vs-per-user-ca-software" element={<CompareFlatPricingPage />} />
+            <Route path="/ca-software-mumbai" element={<CityCaSoftwarePage city="mumbai" />} />
+            <Route path="/ca-software-delhi" element={<CityCaSoftwarePage city="delhi" />} />
+            <Route path="/ca-software-bengaluru" element={<CityCaSoftwarePage city="bengaluru" />} />
+            <Route path="/ca-software-ahmedabad" element={<CityCaSoftwarePage city="ahmedabad" />} />
             <Route path="/about" element={<StaticPublicInfoPage />} />
             <Route path="/pms" element={<StaticPublicInfoPage />} />
             <Route path="/books" element={<StaticPublicInfoPage />} />

@@ -13,16 +13,31 @@ import {
   normalizePublicOrigin,
   routePathToSeoFilename,
 } from './server/seoRenderer.ts';
+import {buildZipArchive, type ZipEntryInput} from './server/zipBuilder.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+function collectZipEntries(baseDir: string, currentDir = baseDir): ZipEntryInput[] {
+  const entries: ZipEntryInput[] = [];
+  for (const entry of fs.readdirSync(currentDir, {withFileTypes: true})) {
+    const absPath = path.join(currentDir, entry.name);
+    const relPath = path.relative(baseDir, absPath).replace(/\\/g, '/');
+    if (entry.isDirectory()) {
+      entries.push(...collectZipEntries(baseDir, absPath));
+    } else if (entry.isFile()) {
+      entries.push({name: relPath, content: fs.readFileSync(absPath)});
+    }
+  }
+  return entries;
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ and emits pre-rendered SEO route HTML,
-      // robots.txt, and sitemap.xml for static hosts like InfinityFree.
+      // Copies src/assets into dist/, emits pre-rendered SEO route HTML,
+      // robots.txt, and sitemap.xml, and packages a ready-to-upload InfinityFree ZIP.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -57,6 +72,11 @@ export default defineConfig(() => {
               const renderedHtml = injectSeoIntoHtml(baseIndexHtml, route.path, siteOrigin);
               fs.writeFileSync(path.join(seoDir, filename), renderedHtml, 'utf-8');
             }
+
+            const buildOutDir = path.resolve(rootDir, 'build');
+            fs.mkdirSync(buildOutDir, {recursive: true});
+            const zipBuf = buildZipArchive(collectZipEntries(distDir));
+            fs.writeFileSync(path.join(buildOutDir, 'easyfirms-infinityfree-dist.zip'), zipBuf);
           }
         },
       },

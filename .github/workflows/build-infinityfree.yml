@@ -42,13 +42,17 @@ jobs:
         run: |
           bun run build || npm run build
 
-      - name: Verify dist output, .htaccess, and SEO artifacts
+      - name: Verify dist output, .htaccess, SEO artifacts, and InfinityFree ZIP
         run: |
           test -f dist/index.html
           test -f dist/.htaccess
           test -f dist/robots.txt
           test -f dist/sitemap.xml
           test -f dist/_seo/gst-compliance-software.html
+          test -f dist/_seo/tools__gst-due-date-calendar.html
+          test -f dist/_seo/compare__easyfirms-vs-excel.html
+          test -f dist/_seo/ca-software-mumbai.html
+          test -f build/easyfirms-infinityfree-dist.zip
           ls -la dist/
           ls -la dist/_seo/
 
@@ -56,7 +60,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: infinityfree-dist
-          path: dist/
+          path: |
+            dist/
+            build/easyfirms-infinityfree-dist.zip
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
