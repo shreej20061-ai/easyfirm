@@ -39,7 +39,11 @@ function normalizeOrigin(raw: string): string | null {
 }
 
 export function getConfiguredAllowedOrigins(): Set<string> {
-  const allowed = new Set<string>();
+  const allowed = new Set<string>([
+    'https://easyfirm.rf.gd',
+    'http://easyfirm.rf.gd',
+    'https://www.easyfirm.rf.gd',
+  ]);
   const envList = [
     ...(process.env.ALLOWED_ORIGINS || '').split(','),
     process.env.PUBLIC_FRONTEND_URL || '',

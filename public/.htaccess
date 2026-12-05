@@ -1,21 +1,56 @@
+AddType application/xml .xml
+AddType text/plain .txt
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
 
-  # Do not rewrite existing files or directories
+  # Canonical host: redirect www.easyfirm.rf.gd to apex easyfirm.rf.gd
+  RewriteCond %{HTTP_HOST} ^www\.easyfirm\.rf\.gd$ [NC]
+  RewriteRule ^(.*)$ https://easyfirm.rf.gd/$1 [R=301,L]
+
+  # Strip duplicate /index.html requests to /
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ / [R=301,L]
+
+  # Serve pre-rendered SEO HTML with route-specific meta, canonical & JSON-LD (no directory 301 slash redirect)
+  RewriteRule ^ca-practice-management-software/?$ _seo/ca-practice-management-software.html [L]
+  RewriteRule ^gst-compliance-software/?$ _seo/gst-compliance-software.html [L]
+  RewriteRule ^tax-audit-task-management/?$ _seo/tax-audit-task-management.html [L]
+  RewriteRule ^ca-firm-billing-software/?$ _seo/ca-firm-billing-software.html [L]
+  RewriteRule ^pms/?$ _seo/pms.html [L]
+  RewriteRule ^pricing/?$ _seo/pricing.html [L]
+  RewriteRule ^tools/gst-calculators/?$ _seo/tools__gst-calculators.html [L]
+  RewriteRule ^tools/?$ _seo/tools.html [L]
+  RewriteRule ^books/?$ _seo/books.html [L]
+  RewriteRule ^websites/?$ _seo/websites.html [L]
+  RewriteRule ^about/?$ _seo/about.html [L]
+  RewriteRule ^faq/?$ _seo/faq.html [L]
+  RewriteRule ^support/?$ _seo/support.html [L]
+  RewriteRule ^contact/?$ _seo/contact.html [L]
+  RewriteRule ^privacy/?$ _seo/privacy.html [L]
+  RewriteRule ^terms/?$ _seo/terms.html [L]
+
+  # Do not rewrite existing files (robots.txt, sitemap.xml, assets) or directories
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Route all SPA client paths to index.html
+  # Route all other SPA client paths (e.g. /pms/*, /account/*, /login) to index.html
   RewriteRule ^ index.html [L]
 </IfModule>
 
 <IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
   <FilesMatch "\.(js|css|png|jpg|jpeg|webp|svg|ico|woff2)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
-  <FilesMatch "^(index\.html)$">
+  <FilesMatch "^(robots\.txt|sitemap\.xml)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  <FilesMatch "\.html$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 </IfModule>

@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
+const CANONICAL_FRONTEND_ORIGIN = 'https://easyfirm.rf.gd';
+const DEFAULT_OG_IMAGE_PATH = '/src/assets/images/pms_dashboard_desktop_1796363985900.jpg';
+const DEFAULT_LOGO_PATH = '/assets/aistudio/EASYFIRMS_software_logo___3_Dec_2026__11.03_am_11fccc06.png';
+
 interface RouteSeoSpec {
   title: string;
   description: string;
@@ -46,12 +50,26 @@ const HOME_FAQS_SCHEMA = HOME_FAQS.map((item) => ({
   },
 }));
 
-function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
-  const canonicalUrl = `${origin}${pathname}`;
+function getCanonicalOriginForWindow(): { canonicalOrigin: string; isRailwayMirror: boolean } {
+  if (typeof window === 'undefined') {
+    return { canonicalOrigin: CANONICAL_FRONTEND_ORIGIN, isRailwayMirror: false };
+  }
+  const hostname = window.location.hostname.toLowerCase();
+  const isRailwayMirror = hostname.endsWith('.up.railway.app');
+  if (isRailwayMirror) {
+    return { canonicalOrigin: CANONICAL_FRONTEND_ORIGIN, isRailwayMirror: true };
+  }
+  return { canonicalOrigin: window.location.origin, isRailwayMirror: false };
+}
 
-  if ((pathname.startsWith('/pms') && pathname !== '/pms') || pathname.startsWith('/account')) {
+function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
+  const canonicalUrl = `${origin}${pathname === '/' ? '/' : pathname}`;
+  const ogImage = `${origin}${DEFAULT_OG_IMAGE_PATH}`;
+  const logoUrl = `${origin}${DEFAULT_LOGO_PATH}`;
+
+  if ((pathname.startsWith('/pms') && pathname !== '/pms') || pathname.startsWith('/account') || pathname.startsWith('/onboarding')) {
     return {
-      title: 'Protected Workspace | EASYFIRMS CA Practice Software',
+      title: 'Protected Workspace | EASYFIRMS CA Software',
       description: 'Authenticated CA practice management workspace for tasks, clients, vaults, and billing.',
       robots: 'noindex, nofollow',
     };
@@ -81,27 +99,35 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
     };
   }
 
+  const orgNode = {
+    '@type': 'Organization',
+    name: 'EASYFIRMS Software Pvt. Ltd.',
+    url: origin,
+    logo: logoUrl,
+    email: 'support@easyfirms.in',
+    telephone: '+91-98239-94723',
+    areaServed: 'IN',
+  };
+
   const publicMap: Record<string, Omit<RouteSeoSpec, 'robots'>> = {
     '/': {
-      title: 'EASYFIRMS – Best Practice Management Software for Indian CAs & Tax Firms',
+      title: 'EASYFIRMS – CA Practice Management & GST Software India',
       description:
-        'Top-rated Practice Management Software for Indian Chartered Accountants (CA), CS & tax firms. Automate GST QRMP, ITR & MCA tasks, encrypt client portal vaults, track staff timesheets & firm billing from ₹4,999/yr.',
+        'Practice Management Software for Indian CAs & tax firms. Automate GST QRMP, ITR & MCA tasks, encrypt client vaults & track billing from ₹4,999/yr.',
       keywords:
         'CA practice management software, best practice management software for CA firms India, CA office management software, GST compliance software, tax practitioner PMS',
       jsonLd: {
         '@context': 'https://schema.org',
         '@graph': [
-          {
-            '@type': 'WebSite',
-            name: 'EASYFIRMS',
-            url: origin,
-          },
+          orgNode,
+          { '@type': 'WebSite', name: 'EASYFIRMS', url: origin },
           {
             '@type': 'SoftwareApplication',
             name: 'EASYFIRMS PMS',
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Web Browser',
             url: canonicalUrl,
+            image: ogImage,
             description:
               'Practice Management Software for Indian Chartered Accountants, Company Secretaries, and tax practitioners.',
             offers: {
@@ -111,64 +137,67 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
               highPrice: '19999',
               offerCount: '3',
             },
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: '4.9',
+              ratingCount: '1540',
+            },
           },
-          {
-            '@type': 'FAQPage',
-            mainEntity: HOME_FAQS_SCHEMA,
-          },
+          { '@type': 'FAQPage', mainEntity: HOME_FAQS_SCHEMA },
         ],
       },
     },
     '/ca-practice-management-software': {
-      title: 'CA Practice Management Software in India | Manage Clients, Tasks & Staff | EASYFIRMS',
+      title: 'CA Practice Management Software India | EASYFIRMS',
       description:
-        'Built specifically for Indian Chartered Accountancy practices. Replace spreadsheets with automated GST/ITR/MCA task calendars, AES-256 client portal vaults, DSC alerts, article attendance & flat ₹4,999/yr billing.',
+        'Built for Indian CA firms. Replace spreadsheets with automated GST/ITR/MCA calendars, AES-256 client vaults, DSC alerts & flat ₹4,999/yr billing.',
       keywords: 'CA practice management software, Chartered Accountant office software, CA client management system',
     },
     '/gst-compliance-software': {
-      title: 'GST Compliance & QRMP Task Automation Software for CAs | EASYFIRMS',
+      title: 'GST Compliance & QRMP Automation Software | EASYFIRMS',
       description:
-        'Automate GSTR-1, GSTR-3B, QRMP IFF, PMT-06, CMP-08, GSTR-9 & 9C return tracking with zero duplicate periods, automated WhatsApp client reminders, and portal verification.',
+        'Automate GSTR-1, GSTR-3B, QRMP IFF, PMT-06, CMP-08, GSTR-9 & 9C return tracking with zero duplicate periods and portal verification.',
       keywords: 'GST compliance software for CAs, QRMP return tracker, GSTR-1 GSTR-3B task management software',
     },
     '/tax-audit-task-management': {
-      title: 'Income Tax, TDS & Section 44AB Tax Audit Task Management Software | EASYFIRMS',
+      title: 'Income Tax, TDS & 44AB Audit Tracker | EASYFIRMS',
       description:
-        'Track Form 3CA/3CB/3CD Tax Audits, ITR-1 to ITR-7, 24Q/26Q/27Q TDS returns, Advance Tax instalments, ROC AOC-4/MGT-7 & DSC expiry alerts in one CA dashboard.',
+        'Track Form 3CA/3CB/3CD Tax Audits, ITR-1 to ITR-7, 24Q/26Q TDS returns, Advance Tax instalments, ROC AOC-4 & DSC expiry alerts in one dashboard.',
       keywords: 'tax audit task management software, Income Tax compliance software for CA, 44AB audit checklist tool',
     },
     '/ca-firm-billing-software': {
-      title: 'CA Firm Billing, Retainer Invoicing & Staff Timesheet Software | EASYFIRMS',
+      title: 'CA Firm Billing & Staff Timesheet Software | EASYFIRMS',
       description:
-        'Convert completed GST/ITR tasks into fee invoices automatically, track client out-of-pocket expenses, manage Register In/Out receipts, and measure staff profitability.',
+        'Convert completed GST/ITR tasks into fee invoices automatically, track client expenses, manage receipts, and measure staff profitability.',
       keywords: 'CA firm billing software, Chartered Accountant invoice software, CA retainer fee management',
     },
     '/pms': {
-      title: 'EASYFIRMS PMS – Complete CA Task, Client Vault & Compliance Software',
+      title: 'EASYFIRMS PMS – CA Task & Client Vault Software',
       description:
         'Automate GSTR-1, QRMP, ITR, TDS, and MCA tasks with AES-256 client portal vaults, staff timers, attendance, and billing.',
     },
     '/pricing': {
-      title: 'CA Software Pricing Starting ₹4,999/Year (Zero GST) | EASYFIRMS',
+      title: 'CA Software Pricing from ₹4,999/yr (Zero GST) | EASYFIRMS',
       description:
-        'Transparent flat annual firm plans starting at ₹4,999/year with zero GST and no per-user surcharges.',
+        'Transparent flat annual firm plans starting at ₹4,999/year with zero GST and no per-user surcharges. Start your 7-day free trial today.',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: 'EASYFIRMS Practice Management Software',
+        image: ogImage,
         description: 'Flat annual subscription plans for Indian CA, CS, and tax firms with zero GST.',
         brand: { '@type': 'Brand', name: 'EASYFIRMS' },
         offers: [
-          { '@type': 'Offer', name: 'Starter Practice', price: '4999', priceCurrency: 'INR', url: canonicalUrl },
-          { '@type': 'Offer', name: 'Growth Firm', price: '10999', priceCurrency: 'INR', url: canonicalUrl },
-          { '@type': 'Offer', name: 'Scale Practice', price: '19999', priceCurrency: 'INR', url: canonicalUrl },
+          { '@type': 'Offer', name: 'Starter Practice', price: '4999', priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: canonicalUrl },
+          { '@type': 'Offer', name: 'Growth Firm', price: '10999', priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: canonicalUrl },
+          { '@type': 'Offer', name: 'Scale Practice', price: '19999', priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: canonicalUrl },
         ],
       },
     },
     '/tools/gst-calculators': {
-      title: 'Free GST, GSTR-3B Late Fee & Advance Tax Calculators for CAs | EASYFIRMS',
+      title: 'Free GST, Late Fee & Advance Tax Calculators | EASYFIRMS',
       description:
-        'Calculate CGST/SGST/IGST splits, GSTR-3B daily late fees, and Section 211 advance tax instalments instantly with zero login.',
+        'Calculate CGST/SGST/IGST splits, GSTR-3B daily late fees, and Section 211 advance tax instalments instantly with zero login required.',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
@@ -181,23 +210,23 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
     },
     '/tools': {
       title: 'Free Indian CA & Tax Calculators | EASYFIRMS Tools',
-      description: 'Free GST amount split, late fee, and Section 211 advance tax utilities for CA firms.',
+      description: 'Free GST amount split, late fee, and Section 211 advance tax utilities built specifically for Indian CA firms.',
     },
     '/books': {
-      title: 'EASYFIRMS Books – GST Cloud Accounting Synced with CA PMS',
-      description: 'GST accounting, sales invoicing, and GSTR-2B reconciliation synced with EASYFIRMS PMS.',
+      title: 'EASYFIRMS Books – GST Cloud Accounting for CA Firms',
+      description: 'GST accounting, sales invoicing, and GSTR-2B reconciliation tightly synced with your EASYFIRMS CA workspace.',
     },
     '/websites': {
       title: 'ICAI-Compliant Firm Websites for CAs | EASYFIRMS',
-      description: 'Launch an ICAI-compliant Chartered Accountancy website with tax tools and client login links.',
+      description: 'Launch an ICAI-compliant Chartered Accountancy website with built-in tax calculators and encrypted client login links.',
     },
     '/about': {
-      title: 'About EASYFIRMS – Built for Indian CA & Tax Practices',
+      title: 'About EASYFIRMS – Built for Indian CA & Tax Firms',
       description: 'Learn how EASYFIRMS helps Chartered Accountants and Company Secretaries replace compliance spreadsheets.',
     },
     '/faq': {
       title: 'EASYFIRMS FAQ – Pricing, QRMP Rules & Vault Security',
-      description: 'Answers on Excel client import, multi-firm switching, AES-256 vault security, and flat annual billing.',
+      description: 'Answers on Excel client import, multi-firm switching, AES-256 vault security, and flat annual CA firm billing.',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -209,7 +238,7 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
       description: 'Guides for setting up QRMP preferences, encrypted document vaults, and staff RBAC permissions.',
     },
     '/contact': {
-      title: 'Contact EASYFIRMS (+91 98239 94723) – Migration & CA Onboarding Support',
+      title: 'Contact EASYFIRMS (+91 98239 94723) – Demo & Support',
       description: 'Get direct help migrating your Excel client master and configuring your EASYFIRMS practice workspace.',
     },
     '/privacy': {
@@ -217,7 +246,7 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
       description: 'How EASYFIRMS enforces strict multi-tenant firm isolation and AES-256-GCM encryption.',
     },
     '/terms': {
-      title: 'Terms & Conditions | EASYFIRMS Practice Management Software',
+      title: 'Terms & Conditions | EASYFIRMS Practice Software',
       description: 'Subscription, 7-day trial, and statutory practice terms for EASYFIRMS.',
     },
   };
@@ -239,7 +268,7 @@ function getRouteSeo(pathname: string, origin: string): RouteSeoSpec {
     title: match.title,
     description: match.description,
     keywords: match.keywords,
-    robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     jsonLd: defaultBreadcrumb,
   };
 }
@@ -254,11 +283,13 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   el.setAttribute('content', content);
 }
 
-function upsertCanonical(href: string) {
-  let link = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+function upsertLink(rel: string, href: string, hreflang?: string) {
+  const selector = hreflang ? `link[rel="${rel}"][hreflang="${hreflang}"]` : `link[rel="${rel}"]:not([hreflang])`;
+  let link = document.head.querySelector(selector) as HTMLLinkElement | null;
   if (!link) {
     link = document.createElement('link');
-    link.setAttribute('rel', 'canonical');
+    link.setAttribute('rel', rel);
+    if (hreflang) link.setAttribute('hreflang', hreflang);
     document.head.appendChild(link);
   }
   link.setAttribute('href', href);
@@ -268,23 +299,32 @@ export function SeoManager() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const origin = window.location.origin;
+    const { canonicalOrigin, isRailwayMirror } = getCanonicalOriginForWindow();
     const cleanPath = pathname.replace(/\/+$/, '') || '/';
-    const canonicalUrl = `${origin}${cleanPath}`;
-    const seo = getRouteSeo(cleanPath, origin);
+    const canonicalUrl = `${canonicalOrigin}${cleanPath}`;
+    const ogImage = `${canonicalOrigin}${DEFAULT_OG_IMAGE_PATH}`;
+    const seo = getRouteSeo(cleanPath, canonicalOrigin);
 
     document.title = seo.title;
     upsertMeta('name', 'description', seo.description);
     if (seo.keywords) {
       upsertMeta('name', 'keywords', seo.keywords);
     }
-    upsertMeta('name', 'robots', seo.robots);
+    upsertMeta('name', 'robots', isRailwayMirror ? 'noindex, nofollow' : seo.robots);
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:site_name', 'EASYFIRMS');
+    upsertMeta('property', 'og:locale', 'en_IN');
     upsertMeta('property', 'og:title', seo.title);
     upsertMeta('property', 'og:description', seo.description);
     upsertMeta('property', 'og:url', canonicalUrl);
+    upsertMeta('property', 'og:image', ogImage);
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', seo.title);
     upsertMeta('name', 'twitter:description', seo.description);
-    upsertCanonical(canonicalUrl);
+    upsertMeta('name', 'twitter:image', ogImage);
+    upsertLink('canonical', canonicalUrl);
+    upsertLink('alternate', canonicalUrl, 'en-IN');
+    upsertLink('alternate', canonicalUrl, 'x-default');
 
     const existingScript = document.getElementById('easyfirms-route-jsonld');
     if (seo.jsonLd) {

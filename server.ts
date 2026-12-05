@@ -13,7 +13,13 @@ import {
   hydrateDatabaseOnStartup,
   strictCloudWriteMiddleware,
 } from './server/cloudPersistence';
-import { injectSeoIntoHtml, SITEMAP_PUBLIC_ROUTES } from './server/seoRenderer';
+import {
+  CANONICAL_PUBLIC_SITE_URL,
+  generateRobotsTxt,
+  generateSitemapXml,
+  injectSeoIntoHtml,
+  normalizePublicOrigin,
+} from './server/seoRenderer';
 import { authenticateToken, isAllowedCorsOrigin } from './server/middleware';
 import authRoutes from './server/routes/auth';
 import pmsCoreRoutes from './server/routes/pmsCore';
@@ -90,49 +96,46 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'EASYFIRMS API', ephemeralMirror: true });
 });
 
-function resolvePublicOrigin(req: express.Request): string {
-  const envUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
-  if (/^https?:\/\//i.test(envUrl) && !envUrl.includes('MY_APP_URL')) {
-    return envUrl;
+function resolveRequestHost(req: express.Request): string {
+  return String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+}
+
+function resolveCanonicalSiteOrigin(req: express.Request): string {
+  const frontendEnv = String(process.env.PUBLIC_FRONTEND_URL || '').trim();
+  if (frontendEnv) {
+    return normalizePublicOrigin(frontendEnv, CANONICAL_PUBLIC_SITE_URL);
+  }
+  const appEnv = String(process.env.APP_URL || '').trim();
+  if (appEnv && !appEnv.includes('MY_APP_URL') && !appEnv.includes('.up.railway.app')) {
+    return normalizePublicOrigin(appEnv, CANONICAL_PUBLIC_SITE_URL);
+  }
+  const reqHost = resolveRequestHost(req);
+  if (reqHost.endsWith('.up.railway.app') || process.env.API_ONLY === 'true' || process.env.BACKEND_ONLY === 'true') {
+    return CANONICAL_PUBLIC_SITE_URL;
   }
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-  const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000').split(',')[0].trim();
-  return `${proto}://${host}`;
+  return normalizePublicOrigin(`${proto}://${reqHost}`, CANONICAL_PUBLIC_SITE_URL);
+}
+
+function isRailwayMirrorHost(req: express.Request): boolean {
+  const reqHost = resolveRequestHost(req);
+  if (!reqHost.endsWith('.up.railway.app')) return false;
+  const canonicalHost = new URL(resolveCanonicalSiteOrigin(req)).host.toLowerCase();
+  return reqHost !== canonicalHost;
 }
 
 app.get('/robots.txt', (req, res) => {
-  const origin = resolvePublicOrigin(req);
-  res.type('text/plain; charset=utf-8').send(
-    [
-      'User-agent: *',
-      'Allow: /',
-      'Allow: /ca-practice-management-software',
-      'Allow: /gst-compliance-software',
-      'Allow: /tax-audit-task-management',
-      'Allow: /ca-firm-billing-software',
-      'Disallow: /pms/',
-      'Disallow: /account/',
-      'Disallow: /api/',
-      'Disallow: /login',
-      'Disallow: /register',
-      'Disallow: /checkout',
-      `Sitemap: ${origin}/sitemap.xml`,
-      '',
-    ].join('\n')
-  );
+  const canonicalOrigin = resolveCanonicalSiteOrigin(req);
+  const mirrorBackend = isRailwayMirrorHost(req) || process.env.API_ONLY === 'true' || process.env.BACKEND_ONLY === 'true';
+  res.type('text/plain; charset=utf-8').send(generateRobotsTxt(canonicalOrigin, mirrorBackend));
 });
 
 app.get('/sitemap.xml', (req, res) => {
-  const origin = resolvePublicOrigin(req);
-  const lastMod = new Date().toISOString().slice(0, 10);
-
-  const urlNodes = SITEMAP_PUBLIC_ROUTES.map(
-    (r) =>
-      `  <url>\n    <loc>${origin}${r.path}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>${r.changefreq}</changefreq>\n    <priority>${r.priority}</priority>\n  </url>`
-  ).join('\n');
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
-  res.type('application/xml; charset=utf-8').send(xml);
+  const canonicalOrigin = resolveCanonicalSiteOrigin(req);
+  res.type('application/xml; charset=utf-8').send(generateSitemapXml(canonicalOrigin));
 });
 
 app.use('/api/v1', strictCloudWriteMiddleware);
@@ -248,7 +251,13 @@ async function start() {
         const indexPath = path.resolve(process.cwd(), 'index.html');
         const template = fs.readFileSync(indexPath, 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, template);
-        const seoHtml = injectSeoIntoHtml(transformed, req.originalUrl, resolvePublicOrigin(req));
+        const mirrorBackend = isRailwayMirrorHost(req);
+        if (mirrorBackend) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        const seoHtml = injectSeoIntoHtml(transformed, req.originalUrl, resolveCanonicalSiteOrigin(req), {
+          noindexOverride: mirrorBackend,
+        });
         return res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(seoHtml);
       } catch (err) {
         return next(err);
@@ -264,7 +273,13 @@ async function start() {
       const indexHtml = path.join(distPath, 'index.html');
       if (fs.existsSync(indexHtml)) {
         const template = fs.readFileSync(indexHtml, 'utf8');
-        const seoHtml = injectSeoIntoHtml(template, req.originalUrl, resolvePublicOrigin(req));
+        const mirrorBackend = isRailwayMirrorHost(req);
+        if (mirrorBackend) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        const seoHtml = injectSeoIntoHtml(template, req.originalUrl, resolveCanonicalSiteOrigin(req), {
+          noindexOverride: mirrorBackend,
+        });
         return res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(seoHtml);
       }
       return res.status(200).json({

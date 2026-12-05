@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /ca-practice-management-software
+Allow: /gst-compliance-software
+Allow: /tax-audit-task-management
+Allow: /ca-firm-billing-software
+Allow: /pricing
+Allow: /tools/gst-calculators
+Disallow: /pms/
+Disallow: /account/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /checkout
+Disallow: /onboarding/
+Sitemap: https://easyfirm.rf.gd/sitemap.xml
