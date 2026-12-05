@@ -1,10 +1,10 @@
 {
-  "$schema": "https://railway.com/railway.schema.json",
+  "$schema": "https://railway.com",
   "build": {
-    "buildCommand": "npm install --legacy-peer-deps"
+    "buildCommand": "bun run build"
   },
   "deploy": {
-    "startCommand": "npm start",
+    "startCommand": "bun run server.ts",
     "healthcheckPath": "/api/health",
     "restartPolicyType": "ON_FAILURE"
   }
